@@ -985,6 +985,8 @@ function restoreState(parsed) {
     equipped: { ...defaults.equipped, ...(parsed.equipped || {}) },
     appearance: { ...defaults.appearance, ...(parsed.appearance || {}) },
     leagueCountry: CLUB_LEAGUE_DATA[parsed.leagueCountry] ? parsed.leagueCountry :
+      CLUB_LEAGUE_DATA[parsed.country] ? parsed.country :
+      parsed.careerStage === "international" && parsed.pro ? null :
       CLUB_LEAGUE_DATA[parsed.player.country] ? parsed.player.country : null,
     contract: { ...defaults.contract, ...(parsed.contract || {}) },
     storyTraits: { ...defaults.storyTraits, ...(parsed.storyTraits || {}) },
@@ -1293,6 +1295,7 @@ function professionalTeamPool(country = state.leagueCountry, tier = state.proTie
     const division = countryData.divisions.find(item => item.tier === tier);
     return (division ? clubsInDivision(division) : clubsInCountry(country)).map(club => club.name);
   }
+  if (state.careerStage === "international") return [...EUROPEAN_REGIONAL_CLUBS];
   const cities = (REGION_LOCATIONS[state.originRegion] || REGION_LOCATIONS.turkey).map(location => location.city);
   const localClubs = Object.entries(PROFESSIONAL_CLUBS)
     .filter(([city]) => cities.includes(city))
@@ -1323,6 +1326,7 @@ function currentLeague() {
   if (state.leagueKind === "regional") return `${state.academyDivision} Bölgesel Akademi Ligi`;
   if (state.leagueKind === "youth") return `${state.academyDivision} Gelişim Ligi`;
   if (state.leagueKind === "europe") return "Avrupa profesyonel ligi";
+  if (state.careerStage === "international" && state.pro && !CLUB_LEAGUE_DATA[state.leagueCountry]) return "Avrupa profesyonel ligi";
   if ((state.leagueKind === "professional" || state.pro) && state.pro) {
     const countryDivision = CLUB_LEAGUE_DATA[state.leagueCountry]?.divisions.find(item => item.tier === state.proTier);
     return countryDivision ? countryDivision.name : ["Bölgesel Lig", "3. Lig", "2. Lig", "1. Lig", "Süper Lig"][Math.min(state.proTier, 4)];
@@ -3203,6 +3207,12 @@ function decideTransfer(accept) {
   state.transferOffer = null;
   state.careerStage = "international";
   state.club = offer.team;
+  const location = teamLocation(offer.team);
+  state.country = location.country;
+  state.city = location.city;
+  state.neighborhood = location.district;
+  state.originRegion = CLUB_LEAGUE_DATA[location.country]?.region || "europe";
+  state.leagueCountry = CLUB_LEAGUE_DATA[location.country] ? location.country : null;
   state.academyDivision = "A Takım";
   state.professionalAcademy = false;
   state.firstTeam = true;
