@@ -1,0 +1,171 @@
+# Sokağın Yükselen Yıldızı
+
+## Başlatma
+
+`index.html` dosyasını güncel bir tarayıcıda aç. Kurulum veya ek paket gerekmez.
+Bu sürümün aktif uygulaması `index.html`, `app.js`, `style.css` ve `assets/game-logo.png` dosyalarının birlikte çalıştığı dış dosya sürümüdür. Tarayıcı doğrudan bu dosyalara bağlanır; üç dosyadan biri kaldırılırsa tema, oyun mantığı veya logo eksik yüklenir.
+
+## Duyarlı arayüz
+
+Tek arayüz, ekran genişliğine ve portre en-boy oranına göre uyarlanır. Geniş ekranda oyuncu durumu, maç ve telefon/sosyal akışı yan yana gösterilir; telefonda kartlar alt alta akar ve hızlı gezinme alt çubukta profil, maç, takvim ve sosyal akışı öne alır. Alt çubuktaki diğer sayfalar yatay kaydırılabilir; kayıt kontrolleri ve güvenli alan boşlukları da mobil düzende korunur. Görsel tema mat kömür grisi panelleri, kırık beyaz metni, ölçülü koyu mavi vurguları, altın para göstergelerini ve yumuşak yeşil enerji göstergesini kullanır.
+
+Maç ekranında telefon portre modunda dikey mini saha görünür. Maç sırasında taktik seçimleri başparmak erişimine uygun sabit bir çubukta, haftalık plan/maç başlangıcı/sonraki hafta eylemleri ise içerik akışının altına tutunan butonlarda yer alır. Kartlar dar ekranda tek sütuna düşer; metin ve dokunma hedefleri ekran boyutuna göre ölçeklenir. HTML viewport etiketi ve güvenli alan değerleri mobil ölçeklemeyi destekler.
+
+## Oynanış
+
+1. Oyuncu adı, yaş, Türkiye/Asya/Avrupa başlangıç coğrafyası, şehir/semt, mahalle saha tipi, mevki ve kariyer basamağını seç.
+2. Haftalık planını uygula; sonra maç merkezinde maça çıkıp kritik anlarda karar ver.
+3. Performans, moral, yorgunluk, enerji, takım uyumu ve kariyer ilerlemeni takip et.
+4. Marketten krampon ve aksesuar al; gardırop ve yaşam ekranlarından ekipmanını/varlıklarını yönet.
+5. Kariyer otomatik olarak tarayıcıda kaydedilir. Maç sonucu, hafta geçişi, plan seçimi, satın alma, karar kartı, hikâye seçimi, taktik değişimi ve sayfa kapatma gibi işlemlerden sonra aktif kayıt yuvası güncellenir. Kariyerler menüsünden 10 ayrı kayıt yuvasında yeni kariyer oluşturabilir ve kayıtlar arasında geçiş yapabilirsin. Bozuk veya eksik kayıtlar varsayılan değerlerle güvenli biçimde açılmaya çalışılır.
+6. Üst başlıktaki kamera düğmesi yalnızca ekran görüntüsü dosyasını paylaşır veya indirir. Desteklenen mobil tarayıcılarda cihazın paylaşım/izin panelini açar; kullanıcı “Galeriye Kaydet” seçeneğini seçerse yalnızca bu fotoğraf kaydedilir, uygulama başka dosya veya izin işlemi yapmaz. Masaüstünde veya paylaşım desteklenmeyen tarayıcılarda güvenli indirme akışı kullanılır.
+
+Kariyer 15 yaşında semt sahaları ve amatör ligde başlayabilir; yaş, performans ve scout ilgisiyle U16/U17 bölgesel akademisine, elit U19'a ve A takım eşiğine ilerler. Başlangıç coğrafyası Türkiye'de asfalt/toprak mahalle sahaları, Asya'da beton/okul sahaları veya Avrupa'da banliyö/kafes sahaları ve bunlara özel amatör-akademi kulüp havuzları sunar. Oyuncu şehir ve mahalleyle birlikte **Asfalt & Beton Kafesler**, **Tozlu Toprak Tarlalar**, **Çamurlu Banliyö Sahaları** veya **Okul Bahçesi / Beton Arası** saha tipini seçer. İstanbul'un Bağcılar/Esenyurt/Gültepe'si, İzmir'in Tınaztepe/Tepecik'i ve Aydın'ın Çeştepe/Nazilli'si gibi mahalleler seçilebilir. Saha türü seçim ekranında etkileriyle gösterilir ve başlangıç yetenek/enerji değerleri, maç avantajı ve sakatlık riskine yansır; şehir de yerel futbol kültürünü ve çevre bilgisini belirler. Profesyonel liglerdeki oyun içi kulüpler 3. Lig seviyesine kadar ülke/il/ilçe bilgisiyle puan tablosu ve fikstürde gösterilir; desteklenen yabancı kulüp havuzlarında da aynı konum bilgisi yer alır. Takım adları kulübün bulunduğu ülkenin diline uygun gösterilir, arayüz Türkçe kalır. Yaş, ligdeki fikstür turu tamamlandığında bir sezon bitimi olarak artar; farklı liglerde sezon uzunluğu kulüp sayısına göre çift devreli fikstürdür. U19/A takım evresinde 19 yaşına ulaşıp Avrupa scout teklifi alırsan Avrupa profesyonel kariyerine geçebilir ve A takım statüsünü korursun. İstersen 16–17 yaşında bölgesel akademiden, 17–19 yaşında U19 veya 19–21 yaşında U21 altyapısından ya da 18 yaşından itibaren profesyonel A takımdan doğrudan başlayabilirsin.
+
+Terfiler her evredeki maç reytinglerine göre değerlendirilir: amatör evrede 16 yaşında en az 6 maçla yetenek 50 veya şöhret 25; bölgesel evrede 17 yaşında en az 12 maç, 7,8 reyting ortalaması ve %80 hoca güveni; U19'dan A takıma 18 yaşında en az 10 maç, 7,3 ortalama, yetenek 65 ve %90 hoca güveni gerekir. Avrupa teklifleri 19 yaşından itibaren gelir.
+
+Sakatlık bulunmayan her haftada yenilenen dört farklı plan arasında yoğun antrenman, toparlanma ve sosyal hayat odağı bulunur; tek devam düğmesiyle de dinlenebilirsin. Antrenman yeteneği artırır ama stamina/direnci düşürür; arka arkaya yüklenmek sakatlık ihtimalini üstel biçimde yükseltir ve bu tahmini oran haftalık planda görünür. Dinlenme yükü sıfırlayıp fiziksel durumu toparlar; art arda sosyal haftalar ise antrenman kaynaklı sakatlık yükü oluşturmadan maç formunu ve başarı ihtimalini aşağı çeker. Böylece her hafta performans, sağlık ve sosyal hayat arasında seçim yaparsın. Yeni haftanın planları bir önceki haftanın seçeneklerini tekrar etmez. Lig fikstüründe yarış; bölgesel akademiden itibaren hoca güveni, reyting ve gelişim terfi şansını belirler. Maç mentalitesini değiştir ve mevkiye özel kritik anları yönet. Hücum, savunma, orta saha ve kaleci için 15'er farklı senaryo ile düşük enerjiye özel dört olay bulunur. Her maçta kullanılan senaryo o maç için havuzdan çıkarılır; aynı mevki havuzu tükenmeden maçlar arasında da tekrar seçilmez. Olay kartında dakika, anlık skor ve rakip gösterilir; bazı senaryolar maç dakikasına göre açılır. Başarı ihtimali yetenek, hız, enerji, yorgunluk, form ve diğer özelliklere göre hesaplanır; şutlarda kaleci kurtarışı, direkten dönüş ve farklı kaçırma biçimleri de rastgele değişir. Kritik karar kartları koyu yeşil yüzey ve belirgin yeşil vurguyla gösterilir. Derbi/Avrupa maçlarından sonra basın sorularını yanıtla.
+
+Maç öncesi hazırlık odasında yorgunluk, enerji, krampon bonusu ve ısınma durumunu tek bakışta gör. Dört taktikten birini seç: aşırı hücum, dengeli, kontrollü oyun veya defansif kapan. Kontrollü oyun top tutma/pas kararlarına destek verir ve hücum mentalitesinden daha az yorar. Haftalık plana dönme ve maça başlama düğmeleri aynı ekrandadır; seçtiğin taktik canlı maç sırasında da değiştirilebilir.
+
+Maçlar sabit dakikalı tek bir pozisyon yerine Poisson dağılımıyla 0–5 kritik an üretir; dakikalar seçilen taktik ve başlangıç enerjisine göre ağırlıklandırılır. Enerji maç ilerledikçe azalır, düşük seviyelerde yorgunluk kaynaklı karar anları açılır. Maç içinde taktiği değiştirince kalan pozisyonların sayısı ve zaman dağılımı da yeni emre göre yeniden hesaplanır; kritik an kalmadığında maç raporu normal şekilde tamamlanır.
+
+Profesyonel A takım veya elit altyapı başlangıcında kulüp ülkesi, lig ve listedeki kulüp seçilebilir: Türkiye, İngiltere, İspanya, İtalya, Almanya ve Fransa havuzları üst ve ikinci liglere ayrılır. Seçim ekranında teknik direktör isimleri, Lig & Scout puan tablosunda da her kulübün teknik direktörü gösterilir. Fikstür takım sayısına göre oluşturulur; kulüp ve teknik direktör listeleri kullanıcının verdiği listedir ve otomatik olarak güncel sezon verisi oldukları iddia edilmez.
+
+Bölgesel U16/U17 ve elit U19/U21 kariyer başlangıçlarında da aynı altı ülke için ilgili akademi kulüpleri seçilebilir. Terfiler, seçilen ülkenin ve yaş grubunun akademi havuzundan kulüp kurar; kulüp şehirleri puan tablosu ve fikstürde gösterilir. Akademi kulüp listeleri de sabit, kullanıcı tarafından sağlanan oyun verisidir. Başlangıç penceresi ekran yüksekliğini aşmaması için sınırlı ve gerektiğinde kaydırılabilir; form alanlarının aralıkları daraltılmıştır.
+
+Haftalık akışa, kariyer koşullarına göre açılan yeni interaktif hikâye olayları eklendi. Zayıf ayak ve duran top gelişimi, mevki değişikliği, hakem sicili ve dalış, hoca taktiği, sözleşme/kaptanlık, tesisler, medya, aile-arkadaş ilişkileri, sağlık, beslenme ve futbol sonrası mahalleye dönüş gibi konularda seçim yap. Seçimlerin yalnızca anlatıyı değil; maç başarısını, kart riskini, hoca güvenini, toparlanmayı ve kariyer profilini etkiler. Her olay aynı kariyerde bir kez görünür; yaş, sakatlık, takım ve profesyonellik gibi koşullara bağlı olayların tümü her kariyerde çıkmayabilir. Kiralık gönderilme, sözleşme pazarlığı, kaptanlık, sakatlık yönetimi ve emeklilik akışları da mevcut kariyer sistemleriyle birlikte çalışır.
+
+Sakatlıklar adale zorlanmasından nadir görülen ciddi sakatlıklara kadar çeşitlidir. Kulüp doktorunu bekleyebilir, ücretli fizyoterapiyle iyileşmeyi hızlandırabilir veya düşük kronikleşme riskiyle erken dönebilirsin. Spor psikoloğu, aile ziyareti ve mahalle desteği mental dayanıklılığı, morali ve sosyal bağları etkiler. Menajer; itibar ve hırsına göre sponsor ve sözleşme görüşmeleri yürütür. Maaş, gol primi, serbest kalma maddesi ve ilk 11 garantisi için pazarlık yapabilirsin.
+
+Yüksek reytingle U17/U19 milli takım daveti alıp üç maçlık turnuvaya katılabilirsin. Kaptanlık takım konuşması avantajı verir; hava ve zemin, nadir kartlar, VAR açıklamaları ve düşük olasılıklı kiralık teklifler de maç/transfer akışına dahildir. Futbolcu kariyeri 35 yaşından itibaren emeklilik penceresine girer; oyuncu istediği sezon emekli olabilir, ancak en geç 40 yaşında futbolcu devamı kapanır. Kariyer arşivinde kaydet ve aktif yuva sil seçenekleri ayrı çalışır. Emeklilikte teknik direktörlük ya da yorumculuk rolü seçilir; teknik direktör olarak üç sezona kadar devam edip kariyer arşivini kaydedebilirsin.
+
+Maç tecrübesiyle uzmanlıkları aç, piyasa değerini izle ve yüksek form/şöhretle Avrupa scout tekliflerini Lig & Scout ekranında yönet. Tribün Sesi'nde maç performansına göre yorum ve gündem haberlerini gör; ev/araç yatırımları moral ve stresini etkiler.
+
+Market kataloğunda 250 krampon, 250 aksesuar ve özel seçilmiş krampon, sokak stili, bakım ve beslenme ürünleri bulunur. Satın alınan kramponların hız, pas, duran top, yorgunluk ve saha koşullarına bağlı sakatlık etkileri maçlara yansır; tek kullanımlık yiyecek ve bakım seansları kullanıldığında envanterden çıkar.
+
+Yaşam ekranında ev/rezidans/villa, eğlence setleri ve bisiklet, motor, otomobil seçenekleri satın alınabilir. Ev ve araçların haftalık giderleri vardır; araç değiştirirken takas değeri düşülür. Motor sahibi oyuncu haftada bir kurye vardiyası yapabilir veya vlog paylaşabilir; vardiya yorgunluk ve küçük kaza riski taşır. Diyetisyen programı dört hafta boyunca toparlanmayı destekler.
+
+Yeterli maç ve görünürlük kazanan oyunculara ara sıra Nike, adidas, PUMA veya Proteinocean adlı oyun içi marka iş birliği teklifleri gelebilir. Bunlar kurgu oyun mekanikleridir, gerçek veya resmî sponsorluk ilişkisi değildir. Teklif kabul edilirse ürün, imza ödemesi ve sınırlı süreli haftalık gelir sağlar; reddedilirse yeni teklif öncesi bekleme süresi uygulanır. Profesyonel lig haberleri kariyer bu seviyeye ulaşınca açılır.
+
+Kariyer ekranının kenar çubuğundan kaydı istediğin zaman elle yenileyebilir, 10 kayıt yuvasını yönetebilir veya onay vererek yalnızca aktif kariyerini silebilirsin. Oyun ayrıca ilerlemeni otomatik kaydeder; eski tek-kayıt dosyaları ilk yuvaya taşınır.
+
+## Küresel Lig Piramidi ve Coğrafya Vizyonu
+
+> **Durum:** Bu bölüm gelecek geliştirme tasarımını tanımlar; aşağıdaki dünya çapındaki ligler ve coğrafi seçimlerin tamamı mevcut oynanabilir özellikler değildir.
+
+### Amaç
+
+Kariyer yolculuğunu Türkiye'deki mahalle ve alt liglerden Avrupa'nın üst düzey liglerine uzatmak; oyuncunun yalnızca lig seçmesini değil, geldiği ülke ve yerel çevreyi de kariyerinin parçası hâline getirmek. Yeni seçenekler mevcut çevrimdışı çalışma biçimini, yerel kayıtları ve ortak sabit arayüz temasını korumalıdır.
+
+### Kariyer ve lig basamakları
+
+1. **Sokak ve amatör futbol (15–16):** Türkiye mahalleleri, Avrupa banliyöleri ve diğer başlangıç bölgelerinde sokak maçları, yerel saygınlık ve ilk scout fırsatları.
+2. **Ulusal alt ligler ve profesyonel geçiş (16–17):** Türkiye'de BAL ve TFF 3., 2. ve 1. Lig; hedef Avrupa ülkelerinde alt ligler ve U17/U19 akademileri. Hoca güveni, lisans, tesis koşulları ve sakatlık yönetimi öne çıkar.
+3. **Ulusal zirve (17–18):** Süper Lig veya seçilen ülkedeki üst ligde A takım ve ilk 11 mücadelesi.
+4. **Küresel sahne (19+):** Başarı, piyasa değeri ve scout ilgisiyle ülke değiştirip üst düzey liglere ve uluslararası kupalara ilerleme.
+
+### Türkiye profesyonel lig piramidi
+
+Türkiye kariyeri için hedef, mahalle/amatör basamağından Süper Lig'e kadar birbirine bağlı dört profesyonel kademede ilerlemektir:
+
+1. **TFF 3. Lig:** İlk profesyonel sözleşme ve üst düzey fiziksel mücadele. Bozuk zemin, mütevazı tesisler, yakın tribün baskısı ve yüksek sakatlık riski bu kademenin ayırt edici unsurlarıdır. Grup sayısı tasarım notlarında üç ve dört olarak farklı geçtiğinden sezon verisinden belirlenmeli, koda sabitlenmemelidir. Hoca güveni, oyuncunun forma ve kariyer devamlılığı için önem taşır.
+2. **TFF 2. Lig:** Beyaz ve Kırmızı gruplar; daha uzun deplasmanlar, yerel basın ve taraftar baskısı. Oyuncu için bölgesel transferler, menajer ilgisi ve maaş/maç primi dengesi öne çıkar.
+3. **Trendyol 1. Lig:** Süper Lig'e yükselme yarışının son eşiği. Şampiyonluk, doğrudan yükselme ve play-off hedefleri; daha yoğun medya, yönetim ve scout ilgisiyle birlikte ele alınır.
+4. **Trendyol Süper Lig:** Ulusal zirve; derbiler, yüksek beklenti, sponsorluk ve milli takım/Avrupa scout ağına erişim.
+
+Grup yapısı, takım sayıları, fikstür, yükselme ve düşme kontenjanları sezon verisinden okunmalıdır; farklı sezonların formatı kod içine sabitlenmemelidir. Oyuncunun takımı dışındaki kulüplerin sezon sonuçları da simüle edilmeli, böylece kariyer boyunca yükselme ve düşme yalnızca oyuncunun maçına bağlı kalmamalıdır. Alt lig şampiyonluğu veya play-off başarısı yükselme yolu açarken, ligde kalma mücadelesi ve kulüp tercihi kariyer riskini belirler.
+
+Lig etkileri ayırt edilebilir fakat dengelenmiş olmalıdır. TFF 3. Lig'de bozuk/çamurlu zemin ve fiziksel mücadele temel risk etmenleridir; tasarımın başlangıç hedefi, uygun zemin koşullarında sakatlık olasılığını referans profile göre **göreli %35'e kadar artırmak** ve bunu oyun testleriyle ayarlamaktır. Üst liglerde daha iyi/hibrid zemin, hız ve teknik kararların etkisini artırabilir. Tesis, taraftar tutkusu, prestij, seyahat yükü, maaş ve prim düzeyleri kulüp verisine bağlı olmalı; gerçek para veya lisans verisi gibi sunulmamalıdır.
+
+**Veri hedefi:** Her sezon için dört kademenin kulüp ve grup kayıtları; kulüp konumu, lig/grup kimliği, tesis seviyesi, taraftar tutku katsayısı ve oyun içi prestij puanı. Tam kadro verisi eklenecekse sezonu ve doğrulanabilir/kullanımı uygun veri kaynağı tanımlanmalıdır. Terfi/düşme, fikstür ve puan durumu aynı sezon tanımından üretilmelidir.
+
+### Oyun içi takvim ve zaman sistemi
+
+Takvim, futbol sezonunu Temmuz'daki hazırlık döneminden Mayıs/Haziran'daki sezon sonuna taşır. Liglerin hafta sayısı, kupa maçları ve milli takım araları seçilen sezon formatından üretilmelidir; mevcut oyundaki 38 haftalık düzen her gerçek ligin formatı gibi kabul edilmemelidir.
+
+- **Haziran–Temmuz — sezon öncesi:** Kamp ve kondisyon hazırlığı, sözleşme görüşmeleri ve yaz transfer dönemi.
+- **Ağustos–Mayıs — lig dönemi:** Lig/kupa fikstürü, maç haftası planı, basın ve maç sonrası toparlanma. Takvime göre haftada bir, yoğun dönemlerde iki maç olabilir.
+- **Ocak — ara transfer:** Sezon ortası teklifleri, kiralık seçenekleri ve sözleşme görüşmeleri.
+- **Mayıs/Haziran — sezon sonu:** Ödüller, piyasa değeri güncellemesi, tatil veya bireysel gelişim dönemi.
+- **Milli takım araları:** U17, U19 ve Ümit Milli davetleriyle uyumlu haftalarda lig fikstürü duraklatılabilir.
+
+Resmî transfer teklifleri ve kulüp değişiklikleri yalnızca Ocak ve Haziran pencerelerinde değerlendirilir. Haftalık antrenman yükü ile dinlenme tercihleri yorgunluk ve sakatlık riskini etkiler; takvim, oyuncunun toparlanma ve tedavi süreçlerini de göstermelidir.
+
+Örnek haftalık akış:
+
+| Gün | Gündüz | Akşam |
+| --- | --- | --- |
+| Pazartesi | Maç analizi, fizyoterapi kontrolü | Dinlenme veya sosyal zaman |
+| Salı | Taktik ve duran top çalışması | Bireysel şut/pas gelişimi |
+| Çarşamba | Çift kale ve hoca değerlendirmesi | Röportaj veya topluluk etkinliği |
+| Perşembe | Hafif kondisyon ve taktik prova | Dinlenme ve aile zamanı |
+| Cuma | Son taktik hazırlık ve basın | Maç kampı ve erken dinlenme |
+| Cumartesi | Isınma ve maç önü kararları | Fikstüre bağlı maç |
+| Pazar | Maç değerlendirmesi | Serbest zaman |
+
+Bu tablo günlerin anlatı akışıdır; oyuncuya her gün ek bir aktivite seçtirmez. Haftalık plan ekranındaki **dört farklı seçilebilir plan** kuralı korunur; yoğunluk, dinlenme ve maç takvimi bu planların sonuçlarını etkiler.
+
+Avrupa'nın beş büyük lig hedefi:
+
+- **İngiltere — Premier League:** tempo, fiziksel mücadele ve yoğun medya baskısı.
+- **İspanya — La Liga:** teknik kapasite, pas oyunu ve bire bir hücum.
+- **İtalya — Serie A:** taktik disiplin, savunma organizasyonu ve karar kalitesi.
+- **Almanya — Bundesliga:** yüksek tempo, önde baskı ve gençlere fırsat.
+- **Fransa — Ligue 1:** atletizm, hız ve genç oyuncu gelişimi.
+
+### Lig ve kulüp verisi için örnekler
+
+Aşağıdaki kulüpler tasarım notundaki örneklerdir; eksiksiz veya belirli bir sezonun doğrulanmış katılımcı listesi olarak kullanılmamalıdır. Sezon verisi, lig üyeliğini ve grup dağılımını belirler; transfer ve sezon geçişinde aynı sabit kulüp kimlikleri korunur.
+
+- **Türkiye:** Süper Lig örnekleri: Galatasaray, Fenerbahçe, Beşiktaş, Trabzonspor, Başakşehir, Samsunspor, Antalyaspor, Alanyaspor, Konyaspor, Gaziantep FK, Kayserispor, Çaykur Rizespor, Adana Demirspor, Eyüpspor ve Bodrum FK. Alt lig örnekleri: Bursaspor, Iğdır FK, Mardin 1969 Spor, Batman Petrolspor, Ankara Keçiörengücü, Esenler Erokspor, Muğlaspor, Ümraniyespor, Sarıyer, Vanspor FK, Bandırmaspor, Pendikspor, Manisa FK, Fatih Karagümrük, Boluspor, Sivasspor, İstanbulspor; TFF 2. Lig'den Altınordu, Kastamonuspor, İnegölspor, İskenderunspor, Menemen FK, Fethiyespor, Somaspor, Kırklarelispor, Karacabey Belediyespor ve Ankara Demirspor; TFF 3. Lig'den Fatsa Belediyespor, Pazarspor, Düzcespor, Zonguldakspor, Orduspor 1967, Kuşadasıspor ve Efeler 09 SFK.
+- **İngiltere:** Premier League örnekleri Arsenal, Manchester City, Liverpool, Chelsea, Brighton, Tottenham, Aston Villa, Newcastle United, Manchester United, West Ham United, Everton, Crystal Palace ve Fulham; Championship örnekleri Leeds United, Burnley, Sheffield United, Watford, Norwich City ve West Bromwich.
+- **İspanya:** La Liga örnekleri Real Madrid, Barcelona, Atlético Madrid, Athletic Bilbao, Real Sociedad, Villarreal, Real Betis, Sevilla ve Valencia; Segunda División örnekleri Eibar, Real Zaragoza, Granada, Almería, Elche ve Levante.
+- **İtalya:** Serie A örnekleri Inter, AC Milan, Juventus, Napoli, Atalanta, Roma, Lazio, Fiorentina ve Bologna; Serie B örnekleri Sampdoria, Sassuolo, Palermo, Pisa, Cremonese ve Spezia.
+- **Almanya:** Bundesliga örnekleri Bayern München, Bayer Leverkusen, Borussia Dortmund, RB Leipzig, Eintracht Frankfurt, Stuttgart ve Freiburg; 2. Bundesliga örnekleri Schalke 04, Hertha Berlin, Hamburg, Köln, Hannover 96, Kaiserslautern ve Nürnberg.
+- **Fransa:** Ligue 1 örnekleri Paris Saint-Germain, Monaco, Marseille, Lille, Lyon, Nice ve Lens; Ligue 2 örnekleri Saint-Étienne, Bordeaux, Paris FC, Auxerre ve Troyes.
+
+İlk genişleme için ülke hedefleri Türkiye, İngiltere, İspanya, İtalya, Fransa, Almanya, Brezilya ve Arjantin'dir. Her ülkenin lig basamakları ve yaş grupları kendi futbol yapısına göre tanımlanmalıdır; bu liste, her ülkenin tüm liglerinin şimdiden oyunda bulunduğu anlamına gelmez.
+
+### Başlangıç coğrafyası
+
+Kariyer oluşturma akışının hedefi kademeli bir seçim sunmaktır: **ülke → il/eyalet veya bölge → şehir → ilçe/semt → mahalle/kasaba**. Türkiye için 81 il veya ilk aşamada seçilmiş futbol şehirleri; diğer ülkeler için ilgili idari bölgeler ve şehirler kullanılabilir. Küçük yerleşimler ve mahalleler, büyük şehir seçeneklerinden ayrı tanımlanabilmelidir.
+
+Seçilen köken, başlangıç atmosferine ve oynanışa yansır: tesis ve scout erişimi, rekabet yoğunluğu, zemin ve hava koşulları, yerel kültür ve ilk gelişim fırsatları. Taşra başlangıcı daha kısıtlı imkânlar karşılığında keşfedilme hikâyeleri sunabilir; büyük şehir başlangıcı daha güçlü scout erişimiyle daha yoğun rekabet getirebilir. Bu etkiler kariyere başlamadan önce anlaşılır biçimde gösterilmeli ve yalnızca kozmetik seçimler olmamalıdır.
+
+### Avrupa'da ülke bazlı başlangıç kültürleri
+
+İlk Avrupa kapsamı beş büyük lig ülkesi için yerel başlangıç bölgelerini ve alt lig basamaklarını birbirine bağlamalıdır. Aşağıdaki yerler atmosfer ve içerik tasarım örnekleridir; her şehrin ve kulübün yerel veri kaydı ayrıca doğrulanmalıdır.
+
+- **İngiltere:** Non-League'den başlayıp National League, League Two, League One, EFL Championship ve Premier League basamaklarından ilerleme. Londra'da Brixton, Tottenham, Peckham ve Camden; ayrıca Salford/Manchester, Merseyside/Liverpool, Birmingham ve Leeds. Gri hava, yağmur, soğuk zeminler, fiziksel mücadele ve sahaya yakın tribün atmosferi.
+- **İspanya:** Bölgesel liglerden Tercera Federación, Segunda Federación, Primera Federación ve Segunda División üzerinden La Liga'ya yükselme. Madrid'de Vallecas ve Carabanchel; Barselona'da El Raval ve L'Hospitalet; ayrıca Sevilla, Valencia ve Málaga. Güneşli meydanlar, dar alan ve duvar pası; teknik beceri ile top kontrolü öne çıkar.
+- **İtalya:** Eccellenza ve Serie D'den Serie C, Serie B ve Serie A'ya ilerleme. Milano banliyöleri, Napoli'deki Quartieri Spagnoli, Roma mahalleleri ve Torino'nun işçi semtleri. Taktik farkındalık, dar alan kararları ve yerel kulüp bağlılığı ön plana çıkar.
+- **Almanya:** Oberliga/Regionalliga'dan 3. Liga ve 2. Bundesliga üzerinden Bundesliga'ya yükselme. Ruhr bölgesinde Dortmund, Essen ve Gelsenkirchen; Berlin'de Kreuzberg ve Neukölln; ayrıca Frankfurt ve Münih. Kafes sahaları, çok kültürlü mahalleler ve tempolu oyun atmosferi.
+- **Fransa:** Bölgesel liglerden National 3, National 2 ve National üzerinden Ligue 2'ye, ardından Ligue 1'e ilerleme. Île-de-France'da Bondy ve Saint-Denis; ayrıca Marsilya'nın liman çevresi ve Lyon banliyöleri. Beton sahalar, bire bir hücum, hız ve atletizm kültürü.
+
+Lig adları ve basamak sırası sezon/ülke federasyonu verisine göre tutulmalıdır; takım sayıları ve terfi kuralları değiştiğinde oyun verisi güncellenmeli, kariyer mantığı sabit kulüp kimlikleriyle çalışmaya devam etmelidir.
+
+### Coğrafya etkileri ve yerel scout ağı
+
+Ülke, şehir ve semt seçimi başlangıç niteliklerini tek başına otomatik belirlemek yerine, oyuncuya gösterilen dengeli bir **köken profili** üretmelidir. Örneğin İngiltere profili fiziksel direnç ve soğuk/ıslak saha koşullarını; İspanya profili teknik ve top kontrolünü; İtalya profili taktik farkındalığı; Almanya profili tempo ve dayanıklılığı; Fransa profili hız ve bire bir hücumu öne çıkarabilir. Bu etkiler başlangıçta anlaşılır, ölçülü ve sonradan geliştirilebilir olmalıdır.
+
+Seçilen ilçedeki amatör ve akademi kulüplerinin scout erişimi, başlangıç fırsatlarını ve ilk deneme davetlerini belirlemelidir. Büyük şehirler daha yoğun rekabet ve daha geniş scout ağı; küçük kasaba ve mahalleler daha sınırlı tesis fakat keşfedilme hikâyesi sunabilir. Amsterdam veya başka ülkeler eklendiğinde onların saha kültürü ve özellikleri de ayrı yerel profil olarak tanımlanmalıdır; şehir isimleri başka bir ülkenin havuzuna karıştırılmamalıdır.
+
+### Kulüp verisi, transfer ve lig karakteri
+
+Küresel kulüp havuzu, takımları dil bağımlı görünen adlardan değil sabit kimliklerden takip etmelidir. Her kayıt en az ülke, idari bölge, şehir, ilçe, lig, kademe ve sezon bilgilerini taşımalıdır; tesis ve taraftar katsayıları eklenecekse aynı kayıt modelinde tanımlanmalıdır. Böylece yerel dildeki takım etiketi değişse bile fikstür, puan durumu ve transfer geçmişi aynı kulübe bağlı kalır.
+
+Transfer ağı, Türkiye'den Avrupa'ya doğrudan geçişi ve Avrupa alt liglerinden üst liglere yükselişi desteklemelidir. Teklifler oyuncu performansı, yaşı, itibarı, pozisyon ihtiyacı ve kulübün seviyesiyle gerekçelendirilmelidir. Lig karakteri de gelişim ve maç kararlarına uygulanabilir, ölçülü zorluk çarpanlarıyla yansıtılmalıdır; örneğin tempo, fiziksel mücadele, zemin veya taktik baskı ülkeye ve kademeye göre değişebilir.
+
+Gerçek kulüp ve lig kapsamı eklenirken sezonu belli, doğrulanabilir ve kullanımı uygun bir veri kaynağı gerekir. Takım adları kulübün ülkesine göre gösterilebilir; arayüz dili ve temel tema ise kullanıcılar arasında tutarlı kalmalıdır.
+
+### Aşamalı teslim ve doğrulama
+
+1. Ülkeler, idari bölgeler, lig kademeleri ve kulüpler için sürümlenebilir yerel veri şemasını kur.
+2. Ülke ve yerleşim seçimini başlangıç ekranına bağla; her seçimin kulüp havuzunu ve köken profilini doğru belirlediğini doğrula.
+3. Önce seçilen ülkelerde lig fikstürü, puan durumu, terfi/düşme ve sezon geçişlerini tamamla; ardından veri kapsamını genişlet.
+4. Transfer ağı ve liglere özgü oynanış etkilerini ekle; eski kayıtların varsayılan değerlerle açılmasını ve yeni alanların çevrimdışı kaydedilmesini sağla.
+
+Her aşamada dahil edilen kulüplerin konum ve lig bilgilerinin tutarlılığı, fikstür ve puan tablosu bütünlüğü, yerel adların doğru eşleşmesi, mevcut kayıtların korunması ve mobil görünüm sınanmalıdır.
+
+**Mevcut kapsam:** Oyun bugün Türkiye/Asya/Avrupa başlangıç bölgeleri ve sınırlı yerel kulüp havuzlarıyla çalışır. Mevcut oyun havuzundaki 207 kulüp için konum gösterimi vardır; bu, gerçek dünyadaki tüm ülkelerin eksiksiz ve sezon bazlı kulüp kadrolarının, beş büyük ligin, Avrupa'daki ülke/şehir/mahalle başlangıçlarının veya ülke/il/ilçe/mahalle seçim zincirinin tamamının uygulandığı anlamına gelmez.
