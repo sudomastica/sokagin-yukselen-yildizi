@@ -961,6 +961,7 @@ let shopTierFilter = "all";
 let shopSearch = "";
 let activeSlot = 0;
 let advanceWeekInProgress = false;
+let autoSaveTimer = null;
 
 function readSaveSlots() {
   let rawSlots = null;
@@ -1057,6 +1058,8 @@ function restoreState(parsed) {
   return true;
 }
 function save() {
+  clearTimeout(autoSaveTimer);
+  autoSaveTimer = null;
   try {
     if (!state.player) return false;
     const slots = readSaveSlots();
@@ -1149,6 +1152,14 @@ function toast(message) {
   element.classList.add("show");
   clearTimeout(activeToast);
   activeToast = setTimeout(() => element.classList.remove("show"), 3100);
+}
+function scheduleAutoSave() {
+  if (!state.player) return;
+  clearTimeout(autoSaveTimer);
+  autoSaveTimer = setTimeout(() => {
+    autoSaveTimer = null;
+    save();
+  }, 350);
 }
 function teamBaseName(teamName) {
   return String(teamName).replace(/\s+U(?:16|17|19|21|23)$/, "").trim();
@@ -1946,7 +1957,7 @@ function renderRetired() {
     <div class="career-row"><div class="career-chip"><small>Maç / gol / asist</small><strong>${record.matches || 0} maç · ${record.goals || 0} gol · ${record.assists || 0} asist</strong></div><div class="career-chip"><small>Ortalama reyting</small><strong>${Number(record.average || 0).toFixed(1)}</strong></div><div class="career-chip"><small>Milli maç / piyasa değeri</small><strong>${record.nationalCaps || 0} · ${moneyText(record.marketValue || 0)}</strong></div></div>
     <div class="panel"><div class="panel-heading"><h2>Futbol sonrası</h2><span>${escapeHtml(role.toLocaleUpperCase("tr"))}</span></div><p class="subtle">${state.retirementRole === "coach" ? "Teknik direktör olarak futbol bilgisini ve liderlik deneyimini yeni nesle aktarmayı seçtin." : "Futbol yorumcusu olarak sahadaki tecrübelerini taraftarlarla paylaşmayı seçtin."} Bu arşiv kariyer silinene kadar incelenebilir.</p></div>${coaching}${seasonHistory ? `<div class="panel" style="margin-top:12px"><div class="panel-heading"><h2>Sezon geçmişi</h2><span>SON ${Math.min(20, state.seasonHistory.length)} SEZON</span></div><div class="match-log">${seasonHistory}</div></div>` : ""}</section>`;
 }
-function render() {
+function render({ saveState = true } = {}) {
   updateHeader();
   updateActiveSlotLabel();
   if (!state.player) {
@@ -1959,7 +1970,23 @@ function render() {
     league: renderLeague, shop: renderShop, wardrobe: renderWardrobe, life: renderLife, media: renderMedia, retired: renderRetired
   };
   document.getElementById("app").innerHTML = (view[state.page] || renderDashboard)();
-  save();
+  if (saveState) save();
+}
+function initializeGameLogos() {
+  document.querySelectorAll("img[data-logo-fallback]").forEach(image => {
+    const handleError = () => {
+      if (!image.dataset.logoFallbackTried) {
+        image.dataset.logoFallbackTried = "true";
+        image.src = image.dataset.logoFallback;
+        return;
+      }
+      image.hidden = true;
+      const frame = image.closest(".brand, .game-logo-button, .welcome-logo, .profile-brand");
+      if (frame) frame.classList.add("logo-image-fallback");
+    };
+    image.addEventListener("error", handleError);
+    if (image.complete && !image.naturalWidth) handleError();
+  });
 }
 function activatePage(page) {
   if (!PAGES[page]) return;
@@ -3743,10 +3770,7 @@ function confirmReset() {
 function bindEvents() {
   document.addEventListener("click", event => {
     if (event.target.closest("#toggle-sidebar")) {
-      if (window.innerWidth < 1024) {
-        document.querySelector(".mobile-career-actions")?.classList.toggle("expanded");
-        return;
-      }
+      if (window.innerWidth < 1024) return;
       document.querySelector(".app-shell")?.classList.toggle("sidebar-collapsed");
       return;
     }
@@ -3903,7 +3927,7 @@ function bindEvents() {
       shopSearch = event.target.value;
       const start = event.target.selectionStart;
       const end = event.target.selectionEnd;
-      render();
+      render({ saveState: false });
       const next = document.getElementById("shop-search");
       if (next && typeof start === "number" && typeof end === "number") {
         next.focus();
@@ -4010,21 +4034,12 @@ async function captureGameScreenshot() {
   }
 }
 function boot() {
+  initializeGameLogos();
   load();
   bindEvents();
-  document.addEventListener("click", () => {
-    if (state.player) save();
-  });
-  document.addEventListener("change", () => {
-    if (state.player) save();
-  });
-  document.addEventListener("input", () => {
-    if (state.player) save();
-  });
+  document.addEventListener("click", scheduleAutoSave, true);
+  document.addEventListener("change", scheduleAutoSave, true);
   window.addEventListener("pagehide", () => {
-    if (state.player) save();
-  });
-  window.addEventListener("beforeunload", () => {
     if (state.player) save();
   });
   initStartDialog();

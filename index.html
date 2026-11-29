@@ -12,7 +12,7 @@
   <div class="app-shell">
     <aside class="sidebar">
       <a class="brand" href="#" id="game-brand-button" data-profile="open" aria-label="Sokağın Yükselen Yıldızı oyunu ve kariyer özeti">
-        <img class="brand-mark" src="assets/game-logo.jpg" alt="Sokağın Yükselen Yıldızı logosu">
+        <img class="brand-mark" src="./assets/game-logo.jpg" data-logo-fallback="./assets/game-logo.png" alt="Sokağın Yükselen Yıldızı logosu">
         <span><strong>SOKAĞIN</strong><small>YÜKSELEN YILDIZI</small></span>
       </a>
       <button class="wardrobe-shortcut" data-page="wardrobe">
@@ -49,7 +49,7 @@
           <div class="header-title">Sokağın Yükselen Yıldızı</div>
           <button class="header-screenshot-button" type="button" id="capture-screenshot" aria-label="Ekran görüntüsü al" title="Ekran görüntüsü al">📷</button>
           <button class="header-market-button" type="button" data-page="shop" aria-label="Market ve özel eşya"><span>⌑</span><small>Market</small></button>
-          <button class="avatar-button game-logo-button" type="button" data-profile="open" aria-label="Oyunun ve kariyerin özeti"><img src="assets/game-logo.jpg" alt="Sokağın Yükselen Yıldızı logosu"></button>
+          <button class="avatar-button game-logo-button" type="button" data-profile="open" aria-label="Oyunun ve kariyerin özeti"><img src="./assets/game-logo.jpg" data-logo-fallback="./assets/game-logo.png" alt="Sokağın Yükselen Yıldızı logosu"></button>
           <div class="mobile-career-actions" aria-label="Kariyer kayıt işlemleri">
             <button id="mobile-save-game" type="button" title="Kariyeri kaydet" aria-label="Kariyeri kaydet">▣</button>
             <button id="mobile-manage-careers" type="button" title="Kariyerleri yönet" aria-label="Kariyerleri yönet">☷</button>
@@ -64,7 +64,7 @@
 
   <dialog id="start-dialog" class="modal">
     <form id="start-form" method="dialog">
-      <img class="start-dialog-logo" src="assets/game-logo.jpg" alt="Sokağın Yükselen Yıldızı logosu">
+      <img class="start-dialog-logo" src="./assets/game-logo.jpg" data-logo-fallback="./assets/game-logo.png" alt="Sokağın Yükselen Yıldızı logosu">
       <div class="modal-kicker">HER YILDIZIN BİR BAŞLANGICI VAR</div>
       <h1>Hikâyen <span>burada</span> başlıyor.</h1>
       <p>Altyapıdan teknik heyetin dikkatini çekip 1. Lig veya Süper Lig sahnesine hazırlandığın profesyonel kariyere adım at.</p>
@@ -101,7 +101,7 @@
   </dialog>
 
   <dialog id="welcome-dialog" class="modal welcome-modal" aria-labelledby="welcome-title">
-    <div class="welcome-logo"><img src="assets/game-logo.jpg" alt="Sokağın Yükselen Yıldızı logosu"></div>
+    <div class="welcome-logo"><img src="./assets/game-logo.jpg" data-logo-fallback="./assets/game-logo.png" alt="Sokağın Yükselen Yıldızı logosu"></div>
     <div class="modal-kicker">KARİYERİNİ KUR</div>
     <h1 id="welcome-title">Sokağın Yükselen Yıldızı</h1>
     <p>Mahalle sahalarından profesyonel sahnelere uzanan kendi futbol hikâyeni başlat.</p>
@@ -110,7 +110,7 @@
 
   <dialog id="profile-dialog" class="modal profile-modal" aria-labelledby="profile-title">
     <button class="profile-close" id="close-profile" type="button" aria-label="Kapat">×</button>
-    <div class="profile-brand"><img src="assets/game-logo.jpg" alt="Sokağın Yükselen Yıldızı logosu"></div>
+    <div class="profile-brand"><img src="./assets/game-logo.jpg" data-logo-fallback="./assets/game-logo.png" alt="Sokağın Yükselen Yıldızı logosu"></div>
     <div class="modal-kicker">OYUN KARİYERİ</div>
     <h2 id="profile-title">Sokağın Yükselen Yıldızı</h2>
     <div class="profile-description">

@@ -22,7 +22,7 @@
 body { margin: 0; min-width: 320px; background: var(--bg); color: var(--text); }
 .app-shell { max-width: 480px; width: 100%; margin: 0 auto; background: var(--bg); }
 .main-content { width: 100%; max-width: 480px; }
-body { overflow-x: hidden; }
+body { overflow-x: clip; }
 button, input, select { font: inherit; }
 button { color: inherit; }
 button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
@@ -819,7 +819,7 @@ html:has(dialog[open]) { overflow: hidden; }
 }
 
 /* Unified flexible portrait layout. */
-html, body { width: 100%; max-width: 100%; overflow-x: hidden; }
+html, body { width: 100%; max-width: 100%; overflow-x: clip; }
 .app-shell { width: min(100%, 480px); max-width: 480px; margin-inline: auto; }
 .main-content { width: 100%; max-width: 480px; min-width: 0; margin-inline: auto; }
 .topbar, .reference-header-actions { min-width: 0; }
@@ -1373,6 +1373,26 @@ body {
   border-radius: 14px;
   background: #0b1e38;
 }
+.logo-image-fallback {
+  position: relative;
+}
+.brand.logo-image-fallback {
+  width: 64px;
+  height: 64px;
+  justify-content: center;
+  border: 1px solid rgba(215, 183, 99, 0.38);
+  border-radius: 10px;
+  background: #091a33;
+}
+.logo-image-fallback::after {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: #e4c66d;
+  content: "⚽";
+  font-size: 30px;
+}
 .profile-description {
   color: #b7c4d3;
   line-height: 1.62;
@@ -1523,7 +1543,7 @@ body {
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 body {
-  overflow-x: hidden;
+  overflow-x: clip;
 }
 
 @media (max-width: 767px) {
@@ -1708,4 +1728,146 @@ body {
     width: 100% !important;
     max-width: 1180px !important;
   }
+}
+
+@media (min-width: 1024px) {
+  .sidebar {
+    min-height: 0;
+    overflow: hidden !important;
+  }
+  .navigation {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    scrollbar-width: thin;
+  }
+  .sidebar-bottom {
+    flex: 0 0 auto;
+  }
+}
+
+@media (max-width: 1024px) {
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    background: var(--bg);
+  }
+  .header-menu-button {
+    display: none !important;
+  }
+  .sidebar-bottom .career-controls {
+    display: none !important;
+  }
+  .mobile-career-actions {
+    position: static !important;
+    display: flex !important;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: 3px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+  .mobile-career-actions button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    width: auto;
+    min-width: 0;
+    height: 32px;
+    padding: 0 6px;
+    white-space: nowrap;
+    font-size: 9px;
+    font-weight: 700;
+  }
+  #mobile-save-game::after { content: "Kaydet"; }
+  #mobile-manage-careers::after { content: "Kariyer"; }
+  #mobile-reset-game::after { content: "Sil"; }
+  .main-content {
+    padding-bottom: calc(var(--mobile-nav-height) + 24px + env(safe-area-inset-bottom)) !important;
+  }
+}
+
+@media (max-width: 767px) {
+  .reference-header-actions {
+    gap: clamp(2px, 1vw, 6px);
+  }
+  .header-title {
+    font-size: clamp(10px, 2.8vw, 15px);
+  }
+  .header-screenshot-button,
+  .header-market-button,
+  .avatar-button.game-logo-button {
+    width: 32px !important;
+    min-width: 32px !important;
+    height: 32px !important;
+    flex: 0 0 32px;
+  }
+}
+
+@media (max-width: 360px) {
+  .reference-header-actions {
+    gap: 2px;
+  }
+  .header-title {
+    font-size: 10px;
+  }
+  .header-screenshot-button,
+  .header-market-button,
+  .avatar-button.game-logo-button {
+    width: 28px !important;
+    min-width: 28px !important;
+    height: 28px !important;
+    flex: 0 0 28px;
+  }
+  .mobile-career-actions {
+    gap: 2px;
+    padding: 3px;
+  }
+  .mobile-career-actions button {
+    height: 28px;
+    padding: 0 4px;
+    font-size: 8px;
+  }
+}
+
+@media (min-width: 1025px) and (max-height: 400px) {
+  .sidebar-bottom .career-controls {
+    display: none !important;
+  }
+  .main-content {
+    padding-bottom: 64px !important;
+  }
+  .mobile-career-actions {
+    position: fixed !important;
+    right: 12px;
+    bottom: 12px;
+    z-index: 40;
+    display: flex !important;
+    align-items: center;
+    gap: 3px;
+    padding: 4px;
+    border: 1px solid var(--line);
+    border-radius: 11px;
+    background: #102744f2;
+    box-shadow: 0 8px 24px rgba(0,0,0,.32);
+  }
+  .mobile-career-actions button {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    width: auto;
+    height: 32px;
+    padding: 0 6px;
+    white-space: nowrap;
+    font-size: 9px;
+    font-weight: 700;
+  }
+  #mobile-save-game::after { content: "Kaydet"; }
+  #mobile-manage-careers::after { content: "Kariyer"; }
+  #mobile-reset-game::after { content: "Sil"; }
 }
