@@ -97,7 +97,25 @@ const CLUB_LEAGUE_DATA = {
         Bodrum: ["Bodrum FK"], Bolu: ["Boluspor"], Bursa: ["Bursaspor"], İstanbul: ["Esenler Erokspor", "Fatih Karagümrük", "İstanbulspor", "Pendikspor", "Sarıyer", "Ümraniyespor"],
         Iğdır: ["Iğdır FK"], Kayseri: ["Kayserispor"], Manisa: ["Manisa FK"], Mardin: ["Mardin 1969 Spor"],
         Muğla: ["Muğlaspor"], Sivasspor: ["Sivasspor"], Van: ["Vanspor FK"]
-      }}
+      }},
+      { tier: 2, name: "Nesine 2. Lig", groups: [
+        { name: "Beyaz Grup", teams: [
+          ["68 Aksaray Belediyespor", "Aksaray"], ["Adana Demirspor", "Adana"], ["Aliağa FK", "Aliağa"],
+          ["Ankaraspor", "Ankara"], ["Arnavutköy Belediyespor", "Arnavutköy"], ["Çorluspor 1947", "Çorlu"],
+          ["Elazığspor", "Elazığ"], ["Erbaaspor", "Erbaa"], ["GMG Kastamonuspor", "Kastamonu"],
+          ["Güzide Gebzespor", "Gebze"], ["Hatayspor", "Hatay"], ["Isparta 32 Spor", "Isparta"],
+          ["İnegöl Kafkasspor", "İnegöl"], ["Menemen FK", "Menemen"], ["Muş Spor Kulübü", "Muş"],
+          ["Sebat Gençlik Spor", "Akçaabat"], ["Somaspor", "Soma"], ["Şanlıurfaspor", "Şanlıurfa"]
+        ]},
+        { name: "Kırmızı Grup", teams: [
+          ["12 Bingölspor", "Bingöl"], ["1461 Trabzon FK", "Trabzon"], ["24 Erzincanspor", "Erzincan"],
+          ["52 Orduspor FK", "Ordu"], ["Adana 01 FK", "Adana"], ["Ankara Demirspor", "Ankara"],
+          ["Beyoğlu Yeni Çarşı FK", "İstanbul"], ["Fethiyespor", "Fethiye"], ["İnegölspor", "İnegöl"],
+          ["İskenderunspor", "İskenderun"], ["Kahramanmaraş İstiklal Spor", "Kahramanmaraş"],
+          ["Karacabey Belediyespor", "Karacabey"], ["Kırklarelispor", "Kırklareli"], ["Kütahyaspor", "Kütahya"],
+          ["MKE Ankaragücü", "Ankara"], ["Serik Belediyespor", "Serik"]
+        ], withdrawn: [["Altınordu", "İzmir"]]}
+      ]}
     ]
   },
   "İngiltere": {
@@ -370,6 +388,9 @@ function academyDivisionsForCountry(country) {
   return divisions ? Object.keys(divisions) : [];
 }
 function clubsInDivision(division) {
+  if (division.groups) return division.groups.flatMap(group =>
+    group.teams.map(([name, city]) => ({ name, city, group: group.name }))
+  );
   return Object.entries(division.cities).flatMap(([city, clubs]) =>
     clubs.map(name => ({ name, city }))
   );
@@ -915,7 +936,7 @@ function freshState() {
     player: null, page: "dashboard", week: 1, money: 1200, stats: { skill: 35, fatigue: 12, morale: 65, stress: 16, fame: 0, family: 70, chem: 50, energy: 88, mental: 70, speed: 50, streetRating: 15, resilience: 75, form: 72 },
     pro: false, proTier: 0, proMatches: 0, club: "", rival: "", position: "", city: "", originRegion: "turkey", neighborhood: "", streetSurface: "school", streetRule: "Profesyonel kulüp futbolu", start: "wonderkid", careerStage: "u19", personality: "Mütevazı", streetMatchRisk: false,
     professionalAcademy: false, academyDivision: "U19", firstTeam: false, coachTrust: 48, fanLove: 50, presidentOpinion: 50, mentality: "balanced",
-    leagueKind: null, leagueCountry: "Türkiye", season: 1, fixtures: [], standings: [], transferOffer: null,
+    leagueKind: null, leagueCountry: "Türkiye", leagueGroup: null, season: 1, fixtures: [], standings: [], transferOffer: null,
     pendingPressConference: null, unlockedPerks: [], activePerk: null,
     contract: { salary: 0, goalBonus: 0, releaseClause: 0, negotiations: 0, lastNegotiationWeek: 0, starterGuaranteed: false },
     overall: 0, matches: 0, goals: 0, assists: 0, ratingTotal: 0, stageMatches: 0, stageRatingTotal: 0, lastRating: null, lastResult: "Kariyerin başladı",
@@ -1288,6 +1309,12 @@ const EXPANDED_LEAGUE_ROSTERS = {
   }
 };
 function professionalTeamPool(country = state.leagueCountry, tier = state.proTier) {
+  if (country === "Türkiye" && tier === 2) {
+    const division = CLUB_LEAGUE_DATA[country].divisions.find(item => item.tier === tier);
+    const group = division.groups.find(item => item.name === state.leagueGroup) || division.groups[0];
+    state.leagueGroup = group.name;
+    return group ? group.teams.map(([name]) => name) : [];
+  }
   const expanded = EXPANDED_LEAGUE_ROSTERS[country];
   if (expanded && expanded[tier]?.length) return [...expanded[tier]];
   const countryData = CLUB_LEAGUE_DATA[country];
@@ -1329,7 +1356,10 @@ function currentLeague() {
   if (state.careerStage === "international" && state.pro && !CLUB_LEAGUE_DATA[state.leagueCountry]) return "Avrupa profesyonel ligi";
   if ((state.leagueKind === "professional" || state.pro) && state.pro) {
     const countryDivision = CLUB_LEAGUE_DATA[state.leagueCountry]?.divisions.find(item => item.tier === state.proTier);
-    return countryDivision ? countryDivision.name : ["Bölgesel Lig", "3. Lig", "2. Lig", "1. Lig", "Süper Lig"][Math.min(state.proTier, 4)];
+    const leagueName = countryDivision ? countryDivision.name : ["Bölgesel Lig", "3. Lig", "2. Lig", "1. Lig", "Süper Lig"][Math.min(state.proTier, 4)];
+    return state.leagueCountry === "Türkiye" && state.proTier === 2 && state.leagueGroup
+      ? `${leagueName} · ${state.leagueGroup}`
+      : leagueName;
   }
   return "Mahalle Ligi";
 }
@@ -1476,10 +1506,15 @@ function heading(page) {
   return `<div class="page-heading"><div><div class="eyebrow">${escapeHtml(currentLeague())} · ${calendarLabel()}</div><h1>${title}</h1><p>${description}</p></div></div>`;
 }
 function renderCareerPath() {
-  const careerStageIndex = Math.max(0, CAREER_STAGES.findIndex(stage => stage.id === state.careerStage));
+  const careerStages = CAREER_STAGES.map((stage, index) =>
+    state.start === "lower-league-warrior" && index === 0
+      ? { ...stage, title: "Alt Lig Savaşçısı & A takım" }
+      : stage
+  );
+  const careerStageIndex = Math.max(0, careerStages.findIndex(stage => stage.id === state.careerStage));
   const ageStageIndex = state.player.age >= 21 ? 2 : state.player.age >= 19 ? 1 : 0;
   const stageIndex = Math.max(careerStageIndex, ageStageIndex);
-  const stage = CAREER_STAGES[stageIndex];
+  const stage = careerStages[stageIndex];
   const average = state.stageMatches ? state.stageRatingTotal / state.stageMatches : 0;
   const requirements = {
     amateur: "16 yaş · en az 6 maç · yetenek 50, şöhret 25 veya sokak reytingi 35",
@@ -1487,12 +1522,12 @@ function renderCareerPath() {
     u19: "A takım için: 18 yaş · yetenek 65 · hoca güveni 90 · reyting 7,3; Avrupa için: 19 yaş ve scout teklifi",
     international: "21 yaşında yeni bir basamak açılır; Avrupa'da istikrarlı süre ve yüksek performans hedeflenir."
   };
-  const stageCards = CAREER_STAGES.map((item, index) => {
+  const stageCards = careerStages.map((item, index) => {
     const status = index < stageIndex ? "completed" : index === stageIndex ? "current" : "";
     return `<div class="career-stage ${status}"><small>${item.ages} YAŞ</small><strong>${escapeHtml(item.title)}</strong><span>${index < stageIndex ? "Tamamlandı" : index === stageIndex ? "Şu anki basamak" : "Sıradaki hedef"}</span></div>`;
   }).join("");
   const nextRequirement = requirements[stage.id];
-  return `<div class="panel career-path"><div class="panel-heading"><h2>Sıfırdan zirveye</h2><span>${stageIndex + 1} / ${CAREER_STAGES.length} EVRE</span></div><div class="career-stage-track">${stageCards}</div><p class="subtle">${escapeHtml(stage.league)} evresindesin.${nextRequirement ? ` Geçiş şartları: ${nextRequirement}. Mevcut yaş ${state.player.age}, yetenek ${Math.round(state.stats.skill)}, şöhret ${Math.round(state.stats.fame)}, lig reytingi ${Math.round(state.stats.streetRating)}, bu evrede ${state.stageMatches} maç, reyting ortalaması ${average.toFixed(1)}${["regional", "u19", "international"].includes(stage.id) ? `, hoca güveni ${Math.round(state.coachTrust)}` : ""}.` : stage.id === "breakthrough" ? " Kendini gösterme ve kariyerini zirveye taşıma dönemin başladı." : " Avrupa kariyerinde kıtasal kupalar ve uluslararası başarı seni bekliyor."}</p></div>`;
+  return `<div class="panel career-path"><div class="panel-heading"><h2>Sıfırdan zirveye</h2><span>${stageIndex + 1} / ${careerStages.length} EVRE</span></div><div class="career-stage-track">${stageCards}</div><p class="subtle">${escapeHtml(stage.league)} evresindesin.${nextRequirement ? ` Geçiş şartları: ${nextRequirement}. Mevcut yaş ${state.player.age}, yetenek ${Math.round(state.stats.skill)}, şöhret ${Math.round(state.stats.fame)}, lig reytingi ${Math.round(state.stats.streetRating)}, bu evrede ${state.stageMatches} maç, reyting ortalaması ${average.toFixed(1)}${["regional", "u19", "international"].includes(stage.id) ? `, hoca güveni ${Math.round(state.coachTrust)}` : ""}.` : stage.id === "breakthrough" ? " Kendini gösterme ve kariyerini zirveye taşıma dönemin başladı." : " Avrupa kariyerinde kıtasal kupalar ve uluslararası başarı seni bekliyor."}</p></div>`;
 }
 function eventText(event) {
   if (event.type === "work") return `${event.name} ile yolların kesişti. Meğer ${event.detail}!`;
@@ -1548,7 +1583,10 @@ function renderOriginPanel() {
   const details = CLUB_DETAILS_BY_NAME[teamBaseName(currentClub())];
   const country = details?.country || state.leagueCountry || state.player.country;
   const city = details?.city || state.city;
-  return `<div class="panel origin-panel"><div class="panel-heading"><h2>${escapeHtml(teamLabel(currentClub()))}</h2><span>PROFESYONEL KADRO</span></div><p class="subtle">${escapeHtml(country)} · ${escapeHtml(city)}. Altyapıdan A takıma çağrılan wonderkid olarak profesyonel lig kariyerine başladın.</p><div class="origin-details"><span><small>Lig</small><strong>${escapeHtml(currentLeague())}</strong></span><span><small>Rol</small><strong>${escapeHtml(state.firstTeam ? "A takım kadrosu" : "Altyapı kadrosu")}</strong></span><span><small>Rotasyon</small><strong>${escapeHtml(state.storyTraits.starterStatus || "Rotasyon hedefi")}</strong></span></div></div>`;
+  const startStory = state.start === "lower-league-warrior"
+    ? "17 yaşında büyük umut vadeden bir oyuncu olarak alt lig mücadelesine başladın."
+    : "Altyapıdan A takıma çağrılan wonderkid olarak profesyonel lig kariyerine başladın.";
+  return `<div class="panel origin-panel"><div class="panel-heading"><h2>${escapeHtml(teamLabel(currentClub()))}</h2><span>PROFESYONEL KADRO</span></div><p class="subtle">${escapeHtml(country)} · ${escapeHtml(city)}. ${escapeHtml(startStory)}</p><div class="origin-details"><span><small>Lig</small><strong>${escapeHtml(currentLeague())}</strong></span><span><small>Rol</small><strong>${escapeHtml(state.firstTeam ? "A takım kadrosu" : "Altyapı kadrosu")}</strong></span><span><small>Rotasyon</small><strong>${escapeHtml(state.storyTraits.starterStatus || "Rotasyon hedefi")}</strong></span></div></div>`;
 }
 function prepareWeek() {
   const previous = new Set(state.weekPlans);
@@ -1632,7 +1670,9 @@ function renderDashboard() {
         : { icon: "◎", title: "Tribün akışı", text: "Maç performansın ve kariyer haberlerin burada görünür." };
   const phonePage = state.transferOffer ? "league" : "media";
   const debut = state.matches === 0
-    ? `<p>${escapeHtml(state.player.name)}, ${escapeHtml(teamLabel(currentClub()))} altyapısında teknik heyetin dikkatini çeken wonderkid olarak A takıma çağrıldı ve profesyonel kariyerine hazır.</p>`
+    ? state.start === "lower-league-warrior"
+      ? `<p>${escapeHtml(state.player.name)}, ${escapeHtml(teamLabel(currentClub()))} formasıyla 17 yaşında Alt Lig Savaşçısı olarak profesyonel mücadelesine başlıyor.</p>`
+      : `<p>${escapeHtml(state.player.name)}, ${escapeHtml(teamLabel(currentClub()))} altyapısında teknik heyetin dikkatini çeken wonderkid olarak A takıma çağrıldı ve profesyonel kariyerine hazır.</p>`
     : `<p>${escapeHtml(state.player.name)}, bu hafta sahada yeni bir hikâye yazmaya hazır mısın?</p>`;
   return `<section class="page">
     ${injuryAlert}
@@ -2127,25 +2167,74 @@ function initStartDialog() {
   const position = document.getElementById("position-select");
   const clubCountry = document.getElementById("club-country-select");
   const leagueLevel = document.getElementById("league-level-select");
+  const clubGroupField = document.getElementById("club-group-field");
+  const clubGroup = document.getElementById("club-group-select");
   const club = document.getElementById("club-select");
   const preview = document.getElementById("wonderkid-preview");
+  let previousWonderkidCountry = clubCountry.value;
+  let previousWonderkidTier = leagueLevel.value;
+  let wasLowerLeagueWarrior = false;
   position.innerHTML = POSITIONS.map(value => `<option${value === "Santrafor" ? " selected" : ""}>${value}</option>`).join("");
 
   const updateWonderkidStart = () => {
+    const start = document.querySelector('#start-form [name="start"]:checked').value;
+    const isLowerLeagueWarrior = start === "lower-league-warrior";
+    const previousClub = club.value;
+    if (isLowerLeagueWarrior) {
+      if (!wasLowerLeagueWarrior) {
+        previousWonderkidCountry = clubCountry.value;
+        previousWonderkidTier = leagueLevel.value;
+      }
+      clubCountry.value = "Türkiye";
+      leagueLevel.value = "2";
+    } else if (wasLowerLeagueWarrior) {
+      clubCountry.value = previousWonderkidCountry;
+      leagueLevel.value = previousWonderkidTier === "2" ? "4" : previousWonderkidTier;
+    }
+    wasLowerLeagueWarrior = isLowerLeagueWarrior;
+    clubCountry.disabled = isLowerLeagueWarrior;
+    leagueLevel.disabled = isLowerLeagueWarrior;
+    const tff2Option = leagueLevel.querySelector('option[value="2"]');
+    tff2Option.hidden = !isLowerLeagueWarrior;
+    tff2Option.disabled = !isLowerLeagueWarrior;
+    clubGroupField.hidden = !isLowerLeagueWarrior;
+
     const country = clubCountry.value;
     const tier = Number(leagueLevel.value);
     const data = CLUB_LEAGUE_DATA[country];
     const division = data?.divisions.find(item => item.tier === tier);
-    club.innerHTML = division ? clubsInDivision(division).map(item =>
+    const groups = division?.groups || [];
+    const previousGroup = clubGroup.value;
+    if (isLowerLeagueWarrior) {
+      clubGroup.innerHTML = groups.map(group =>
+        `<option value="${escapeHtml(group.name)}">${escapeHtml(group.name)}</option>`
+      ).join("");
+      if (groups.some(group => group.name === previousGroup)) clubGroup.value = previousGroup;
+    }
+    const selectedGroup = isLowerLeagueWarrior ? groups.find(group => group.name === clubGroup.value) : null;
+    const teams = selectedGroup
+      ? selectedGroup.teams.map(([name, city]) => ({ name, city, group: selectedGroup.name }))
+      : division ? clubsInDivision(division) : [];
+    club.innerHTML = teams.map(item =>
       `<option value="${escapeHtml(item.name)}">${escapeHtml(teamLabel(item.name))}</option>`
-    ).join("") : "";
+    ).join("");
+    if (selectedGroup?.withdrawn) {
+      club.innerHTML += selectedGroup.withdrawn.map(([name]) =>
+        `<option value="${escapeHtml(name)}" disabled>${escapeHtml(teamLabel(name))} (Ligden çekildi)</option>`
+      ).join("");
+    }
+    if (teams.some(team => team.name === previousClub)) club.value = previousClub;
     const selected = club.value ? CLUB_DETAILS_BY_NAME[club.value] : null;
     if (preview) preview.innerHTML = selected
-      ? `<strong>${escapeHtml(teamLabel(selected.name))} · ${escapeHtml(division.name)}</strong><span>${escapeHtml(selected.country)} · 17 yaş · Altyapıdan yeni çıkan wonderkid</span><small>OVR: 63–69 · Potansiyel: 84–90 · Rotasyon hedefi: ilk 11</small>`
-      : `<strong>Profesyonele hazır wonderkid</strong><span>Ülke ve lig seviyesine göre kulüp seçilir.</span>`;
+      ? `<strong>${escapeHtml(teamLabel(selected.name))} · ${escapeHtml(division.name)}${selected.group ? ` · ${escapeHtml(selected.group)}` : ""}</strong><span>${escapeHtml(selected.country)} · 17 yaş · ${isLowerLeagueWarrior ? "Alt Lig Savaşçısı" : "Altyapıdan yeni çıkan wonderkid"}</span><small>OVR: ${isLowerLeagueWarrior ? "61–65" : "63–69"} · ${isLowerLeagueWarrior ? "Potansiyel var, hırslı" : "Potansiyel: 84–90"} · Rotasyon hedefi: ilk 11</small>`
+      : `<strong>${isLowerLeagueWarrior ? "TFF 2. Lig'e hazır Alt Lig Savaşçısı" : "Profesyonele hazır wonderkid"}</strong><span>Ülke ve lig seviyesine göre kulüp seçilir.</span>`;
   };
+  document.querySelectorAll('#start-form [name="start"]').forEach(input =>
+    input.addEventListener("change", updateWonderkidStart)
+  );
   clubCountry.addEventListener("change", updateWonderkidStart);
   leagueLevel.addEventListener("change", updateWonderkidStart);
+  clubGroup.addEventListener("change", updateWonderkidStart);
   club.addEventListener("change", updateWonderkidStart);
   updateWonderkidStart();
 
@@ -2157,13 +2246,25 @@ function initStartDialog() {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
     const name = String(form.get("name") || "").trim();
+    const start = String(form.get("start") || "");
     const selectedClub = String(form.get("club") || "");
-    const selectedClubCountry = String(form.get("clubCountry") || "Türkiye");
-    const tier = Number(form.get("leagueLevel"));
+    const selectedClubCountry = start === "lower-league-warrior"
+      ? "Türkiye"
+      : String(form.get("clubCountry") || "Türkiye");
+    const selectedGroup = String(form.get("clubGroup") || "");
+    const tier = start === "lower-league-warrior" ? 2 : Number(form.get("leagueLevel"));
     const shirtNumber = Number(form.get("shirtNumber"));
     const details = CLUB_DETAILS_BY_NAME[selectedClub];
     if (!name) { toast("Oyuncu adını gir."); return; }
-    if (!details || details.country !== selectedClubCountry || details.tier !== tier) {
+    const validStart = start === "wonderkid" || start === "lower-league-warrior";
+    const validTier = start === "lower-league-warrior"
+      ? tier === 2 && selectedClubCountry === "Türkiye" && details?.group === selectedGroup
+      : (tier === 3 || tier === 4) && !details?.group;
+    const division = CLUB_LEAGUE_DATA[selectedClubCountry]?.divisions.find(item => item.tier === tier);
+    const clubExistsInGroup = start !== "lower-league-warrior" ||
+      division?.groups.find(group => group.name === selectedGroup)?.teams.some(([team]) => team === selectedClub);
+    if (!validStart || !validTier || !clubExistsInGroup || !details ||
+        details.country !== selectedClubCountry || details.tier !== tier) {
       toast("Seçtiğin lig seviyesine uygun geçerli bir kulüp seç.");
       return;
     }
@@ -2181,13 +2282,14 @@ function initStartDialog() {
     state.streetSurface = "school";
     state.streetRule = "Profesyonel kulüp futbolu";
     state.position = String(form.get("position"));
-    state.start = "wonderkid";
+    state.start = start;
     state.careerStage = "u19";
     state.professionalAcademy = true;
     state.academyDivision = "U19";
     state.pro = true;
     state.firstTeam = true;
     state.leagueCountry = selectedClubCountry;
+    state.leagueGroup = start === "lower-league-warrior" ? selectedGroup : null;
     state.proTier = tier;
     state.proMatches = 0;
     state.club = selectedClub;
@@ -2198,7 +2300,7 @@ function initStartDialog() {
     state.mentality = "balanced";
     state.storyTraits = { ...state.storyTraits, shirtNumber, starterStatus: "Rotasyon hedefi", foreignStatus: "Yerli statüsü", potential: randomInt(84, 90) };
     state.contract = { salary: tier >= 4 ? 4500 : 2400, goalBonus: tier >= 4 ? 500 : 300, releaseClause: 0, negotiations: 0, lastNegotiationWeek: 0, starterGuaranteed: false };
-    state.stats.skill = randomInt(63, 69);
+    state.stats.skill = start === "lower-league-warrior" ? randomInt(61, 65) : randomInt(63, 69);
     state.stats.chem = 58;
     state.stats.fame = 18;
     state.stats.mental = 74;

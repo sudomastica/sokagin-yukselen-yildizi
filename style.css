@@ -767,6 +767,7 @@ html:has(dialog[open]) { overflow: hidden; }
   .toast { right: 10px; bottom: calc(var(--mobile-nav-height) + 10px + env(safe-area-inset-bottom)); }
 }
 @media (max-width: 440px) {
+  .start-choice { grid-template-columns: 1fr; }
   .breadcrumb { gap: 6px; font-size: 8px; }
   .topbar-right { gap: 6px; }
   .avatar-button { display: none; }

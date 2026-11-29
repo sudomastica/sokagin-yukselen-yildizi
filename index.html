@@ -5,13 +5,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#111511">
   <title>Sokağın Yükselen Yıldızı</title>
+  <link rel="icon" type="image/jpeg" href="assets/game-logo.jpg">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <div class="app-shell">
     <aside class="sidebar">
       <a class="brand" href="#" id="game-brand-button" data-profile="open" aria-label="Sokağın Yükselen Yıldızı oyunu ve kariyer özeti">
-        <img class="brand-mark" src="assets/game-logo.png" alt="Sokağın Yükselen Yıldızı logosu">
+        <img class="brand-mark" src="assets/game-logo.jpg" alt="Sokağın Yükselen Yıldızı logosu">
         <span><strong>SOKAĞIN</strong><small>YÜKSELEN YILDIZI</small></span>
       </a>
       <button class="wardrobe-shortcut" data-page="wardrobe">
@@ -48,7 +49,7 @@
           <div class="header-title">Sokağın Yükselen Yıldızı</div>
           <button class="header-screenshot-button" type="button" id="capture-screenshot" aria-label="Ekran görüntüsü al" title="Ekran görüntüsü al">📷</button>
           <button class="header-market-button" type="button" data-page="shop" aria-label="Market ve özel eşya"><span>⌑</span><small>Market</small></button>
-          <button class="avatar-button game-logo-button" type="button" data-profile="open" aria-label="Oyunun ve kariyerin özeti"><img src="assets/game-logo.png" alt="Sokağın Yükselen Yıldızı logosu"></button>
+          <button class="avatar-button game-logo-button" type="button" data-profile="open" aria-label="Oyunun ve kariyerin özeti"><img src="assets/game-logo.jpg" alt="Sokağın Yükselen Yıldızı logosu"></button>
           <div class="mobile-career-actions" aria-label="Kariyer kayıt işlemleri">
             <button id="mobile-save-game" type="button" title="Kariyeri kaydet" aria-label="Kariyeri kaydet">▣</button>
             <button id="mobile-manage-careers" type="button" title="Kariyerleri yönet" aria-label="Kariyerleri yönet">☷</button>
@@ -63,7 +64,7 @@
 
   <dialog id="start-dialog" class="modal">
     <form id="start-form" method="dialog">
-      <img class="start-dialog-logo" src="assets/game-logo.png" alt="Sokağın Yükselen Yıldızı logosu">
+      <img class="start-dialog-logo" src="assets/game-logo.jpg" alt="Sokağın Yükselen Yıldızı logosu">
       <div class="modal-kicker">HER YILDIZIN BİR BAŞLANGICI VAR</div>
       <h1>Hikâyen <span>burada</span> başlıyor.</h1>
       <p>Altyapıdan teknik heyetin dikkatini çekip 1. Lig veya Süper Lig sahnesine hazırlandığın profesyonel kariyere adım at.</p>
@@ -76,12 +77,14 @@
       <label>Mevki<select name="position" id="position-select"></select></label>
       <div class="form-row">
         <label>Kulüp ülkesi<select name="clubCountry" id="club-country-select"><option>Türkiye</option><option>İngiltere</option><option>İspanya</option><option>İtalya</option><option>Almanya</option><option>Fransa</option></select></label>
-        <label>Kulüp lig seviyesi<select name="leagueLevel" id="league-level-select"><option value="4">Süper Lig / Üst Lig</option><option value="3">1. Lig / İkinci Kademe</option></select></label>
+        <label>Kulüp lig seviyesi<select name="leagueLevel" id="league-level-select"><option value="4">Süper Lig / Üst Lig</option><option value="3">1. Lig / İkinci Kademe</option><option value="2">TFF 2. Lig / Üçüncü Kademe</option></select></label>
       </div>
       <fieldset class="start-choice">
         <legend>Kariyer başlangıcı</legend>
         <label><input type="radio" name="start" value="wonderkid" checked><span><b>Altyapıdan Yeni Çıkan Wonderkid</b><small>17 yaş · 63–69 OVR · 84–90 potansiyel · teknik heyet onayı</small></span></label>
+        <label><input type="radio" name="start" value="lower-league-warrior"><span><b>Alt Lig Savaşçısı</b><small>17 yaş · 61–65 OVR · potansiyel var, hırslı · TFF 2. Lig</small></span></label>
       </fieldset>
+      <label id="club-group-field" hidden>TFF 2. Lig grubu<select name="clubGroup" id="club-group-select"></select></label>
       <label>Başlangıç kulübü<select name="club" id="club-select"></select></label>
       <div class="surface-preview" id="wonderkid-preview" aria-live="polite"></div>
       <button class="button button-primary full-button" type="submit">Kariyerime başla <span>→</span></button>
@@ -98,7 +101,7 @@
   </dialog>
 
   <dialog id="welcome-dialog" class="modal welcome-modal" aria-labelledby="welcome-title">
-    <div class="welcome-logo"><img src="assets/game-logo.png" alt="Sokağın Yükselen Yıldızı logosu"></div>
+    <div class="welcome-logo"><img src="assets/game-logo.jpg" alt="Sokağın Yükselen Yıldızı logosu"></div>
     <div class="modal-kicker">KARİYERİNİ KUR</div>
     <h1 id="welcome-title">Sokağın Yükselen Yıldızı</h1>
     <p>Mahalle sahalarından profesyonel sahnelere uzanan kendi futbol hikâyeni başlat.</p>
@@ -107,12 +110,12 @@
 
   <dialog id="profile-dialog" class="modal profile-modal" aria-labelledby="profile-title">
     <button class="profile-close" id="close-profile" type="button" aria-label="Kapat">×</button>
-    <div class="profile-brand"><img src="assets/game-logo.png" alt="Sokağın Yükselen Yıldızı logosu"></div>
+    <div class="profile-brand"><img src="assets/game-logo.jpg" alt="Sokağın Yükselen Yıldızı logosu"></div>
     <div class="modal-kicker">OYUN KARİYERİ</div>
     <h2 id="profile-title">Sokağın Yükselen Yıldızı</h2>
     <div class="profile-description">
       <h3>Oyunun temel amacı</h3>
-      <p>17 yaşında, altyapıdan A takıma yükselmiş bir wonderkid olarak profesyonel kariyerine başla. Oyuncu adını, mevkiini, forma numaranı, ülkeni, lig seviyeni ve kulübünü seç. Oyuncun 63–69 reyting ve 84–90 potansiyel aralığında başlar; mevki seçimini değiştirmezsen santrafor olursun. Hedefin, performansını geliştirip takımında ve liginde yükselerek kendi futbol hikâyeni yazmak.</p>
+      <p>17 yaşında, altyapıdan A takıma yükselmiş bir wonderkid olarak profesyonel kariyerine başla. Alternatif olarak aynı yaş ve oyuncu gelişim değerleriyle TFF 2. Lig'de Alt Lig Savaşçısı başlangıcını seç. Oyuncu adını, mevkiini, forma numaranı, ülkeni, lig seviyeni ve kulübünü belirle. Oyuncun 63–69 reyting ve 84–90 potansiyel aralığında başlar; mevki seçimini değiştirmezsen santrafor olursun. Hedefin, performansını geliştirip takımında ve liginde yükselerek kendi futbol hikâyeni yazmak.</p>
 
       <h3>Haftalık plan ve gelişim</h3>
       <p>Her hafta antrenman, toparlanma veya sosyal yaşam arasında seçim yap. Seçimlerin yetenek, enerji, yorgunluk, moral ve maç formunu etkiler. Üst üste yoğun antrenman sakatlık riskini artırabilir. Sakatlanırsan dinlenebilir, fizyoterapi alabilir veya riskini göze alıp erken dönebilirsin.</p>

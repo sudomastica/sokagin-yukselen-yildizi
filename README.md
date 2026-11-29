@@ -70,7 +70,7 @@ Kariyer yolculuğunu Türkiye'deki mahalle ve alt liglerden Avrupa'nın üst dü
 Türkiye kariyeri için hedef, mahalle/amatör basamağından Süper Lig'e kadar birbirine bağlı dört profesyonel kademede ilerlemektir:
 
 1. **TFF 3. Lig:** İlk profesyonel sözleşme ve üst düzey fiziksel mücadele. Bozuk zemin, mütevazı tesisler, yakın tribün baskısı ve yüksek sakatlık riski bu kademenin ayırt edici unsurlarıdır. Grup sayısı tasarım notlarında üç ve dört olarak farklı geçtiğinden sezon verisinden belirlenmeli, koda sabitlenmemelidir. Hoca güveni, oyuncunun forma ve kariyer devamlılığı için önem taşır.
-2. **TFF 2. Lig:** Beyaz ve Kırmızı gruplar; daha uzun deplasmanlar, yerel basın ve taraftar baskısı. Oyuncu için bölgesel transferler, menajer ilgisi ve maaş/maç primi dengesi öne çıkar.
+2. **TFF 2. Lig:** Beyaz ve Kırmızı gruplar; daha uzun deplasmanlar, yerel basın ve taraftar baskısı. Oyuncu için bölgesel transferler, menajer ilgisi ve maaş/maç primi dengesi öne çıkar. Oyundaki Alt Lig Savaşçısı başlangıcı 17 yaşında, 61–65 OVR aralığında bu kademeden başlar; 2026–2027 kulüpleri grup fikstürlerine ayrılır ve ligden çekilen Altınordu seçilemez. Bu lig seviyesi Wonderkid başlangıcında sunulmaz.
 3. **Trendyol 1. Lig:** Süper Lig'e yükselme yarışının son eşiği. Şampiyonluk, doğrudan yükselme ve play-off hedefleri; daha yoğun medya, yönetim ve scout ilgisiyle birlikte ele alınır.
 4. **Trendyol Süper Lig:** Ulusal zirve; derbiler, yüksek beklenti, sponsorluk ve milli takım/Avrupa scout ağına erişim.
 
