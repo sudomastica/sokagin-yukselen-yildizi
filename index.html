@@ -6,6 +6,7 @@
   <meta name="theme-color" content="#090e1a">
   <title>Sokağın Yükselen Yıldızı</title>
   <link rel="icon" type="image/jpeg" href="assets/game-logo.jpg">
+  <link rel="manifest" href="manifest.webmanifest">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -48,7 +49,6 @@
           <button class="header-menu-button" type="button" id="toggle-sidebar" aria-label="Menüyü aç">☰</button>
           <div class="header-title">Sokağın Yükselen Yıldızı</div>
           <div class="top-cash header-balance" id="header-balance" role="status" aria-label="Bakiye" hidden><span aria-hidden="true">₺</span><strong id="header-money">0</strong></div>
-          <button class="header-screenshot-button" type="button" id="capture-screenshot" aria-label="Ekran görüntüsü al" title="Ekran görüntüsü al">📷</button>
           <button class="header-market-button" type="button" data-page="shop" aria-label="Market ve özel eşya"><span>⌑</span><small>Market</small></button>
           <button class="avatar-button game-logo-button" type="button" data-profile="open" aria-label="Oyunun ve kariyerin özeti"><img src="./assets/game-logo.jpg" data-logo-fallback="./assets/game-logo.png" alt="Sokağın Yükselen Yıldızı logosu"></button>
           <div class="mobile-career-actions" aria-label="Kariyer kayıt işlemleri">
@@ -82,8 +82,9 @@
       </div>
       <fieldset class="start-choice">
         <legend>Kariyer başlangıcı</legend>
-        <label><input type="radio" name="start" value="wonderkid" checked><span><b>Altyapıdan Yeni Çıkan Wonderkid</b><small>17 yaş · 63–69 OVR · 84–90 potansiyel · teknik heyet onayı</small></span></label>
-        <label><input type="radio" name="start" value="lower-league-warrior"><span><b>Alt Lig Savaşçısı</b><small>17 yaş · 61–65 OVR · potansiyel var, hırslı · TFF 2. Lig</small></span></label>
+        <label><input type="radio" name="start" value="wonderkid" checked><span><b>Akademinin Altın Çocuğu</b><small>17 yaş · 63–69 OVR · 84–90 potansiyel · yüksek beklenti ve teknik heyet kredisi</small></span></label>
+        <label><input type="radio" name="start" value="lower-league-warrior"><span><b>Çamurdan Çıkan İnatçı</b><small>17 yaş · 61–65 OVR · yüksek hırs · TFF 2. Lig'de mücadele</small></span></label>
+        <label><input type="radio" name="start" value="broken-captain"><span><b>Kırık Kaptan: Yarım Kalan Hesap</b><small>17 yaş · 64 OVR · 76 başlangıç tavanı · sakatlık dönüşü ve kilitli 88–92 potansiyel</small></span></label>
       </fieldset>
       <label id="club-group-field" hidden>TFF 2. Lig grubu<select name="clubGroup" id="club-group-select"></select></label>
       <label>Başlangıç kulübü<select name="club" id="club-select"></select></label>
@@ -127,6 +128,17 @@
       <span><strong>Animasyonları azalt</strong><small>Geçişleri ve hareket efektlerini en aza indir.</small></span>
       <input id="reduce-motion-toggle" type="checkbox">
     </label>
+    <div class="feedback-section">
+      <h3>Geri bildirim veya hata bildir</h3>
+      <form name="feedback" method="POST" data-netlify="true" netlify-honeypot="bot-field" class="feedback-form">
+        <input type="hidden" name="form-name" value="feedback">
+        <p class="visually-hidden"><label>Bot alanı <input name="bot-field"></label></p>
+        <label>Ad veya takma ad<input name="name" maxlength="40" placeholder="İsteğe bağlı"></label>
+        <label>Bildirim türü<select name="type"><option>Hata bildirimi</option><option>Geri bildirim</option><option>Öneri</option></select></label>
+        <label>Mesaj<textarea name="message" minlength="10" maxlength="1000" required placeholder="Sorunu veya önerini kısaca anlat"></textarea></label>
+        <button class="button button-primary" type="submit">Gönder</button>
+      </form>
+    </div>
   </dialog>
 
   <dialog id="profile-dialog" class="modal profile-modal" aria-labelledby="profile-title">

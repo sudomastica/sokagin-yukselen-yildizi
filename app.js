@@ -4,7 +4,6 @@ const POSITIONS = [
   "Santrafor", "Kaleci", "Sağ Bek", "Sol Bek", "Stoper",
   "Ön Libero", "Merkez Orta Saha", "Ofansif Orta Saha", "Sağ Kanat", "Sol Kanat"
 ];
-const CITIES = ["İstanbul", "Ankara", "İzmir", "Bursa", "Adana", "Trabzon", "Antalya", "Gaziantep", "Eskişehir", "Samsun", "Aydın", "Nazilli"];
 const REGION_LOCATIONS = {
   turkey: [
     { city: "İstanbul", country: "Türkiye", neighborhoods: ["Bağcılar", "Esenyurt", "Gültepe", "Kadıköy · Moda", "Fatih · Çarşamba", "Güngören", "Üsküdar"], surface: "Yoğun şehir dokusu ve scout rekabeti", surfaceType: "asphalt" },
@@ -138,13 +137,13 @@ const CLUB_LEAGUE_DATA = {
   },
   "İspanya": {
     region: "europe", divisions: [
-      { tier: 4, name: "La Liga (Primera División)", cities: {
+      { tier: 4, name: "La Liga", cities: {
         Bilbao: ["Athletic Bilbao"], Madrid: ["Atlético Madrid", "CA Osasuna", "Rayo Vallecano", "Real Madrid", "Getafe CF"],
         Vigo: ["Celta Vigo"], "Vitoria-Gasteiz": ["Deportivo Alavés"], Coruña: ["Deportivo La Coruña"], Elche: ["Elche CF"],
         Barselona: ["Espanyol", "FC Barcelona"], Málaga: ["Málaga CF"], Santander: ["Racing Santander"], Sevilla: ["Real Betis", "Sevilla FC"],
         Valencia: ["Levante UD", "Valencia CF"], "San Sebastián": ["Real Sociedad"], Villarreal: ["Villarreal CF"]
       }},
-      { tier: 3, name: "Segunda División (LaLiga Hypermotion)", cities: {
+      { tier: 3, name: "Segunda División", cities: {
         Ceuta: ["AD Ceuta FC"], Albacete: ["Albacete BP"], Burgos: ["Burgos CF"], Cádiz: ["Cádiz CF"], Castellón: ["CD Castellón"],
         Elda: ["CD Eldense"], Leganés: ["CD Leganés"], Tenerife: ["CD Tenerife"], Sabadell: ["CE Sabadell"], Vigo: ["Celta Fortuna (Celta Vigo B)"],
         Córdoba: ["Córdoba CF"], Andorra: ["FC Andorra"], Girona: ["Girona FC"], Granada: ["Granada CF"], Palma: ["RCD Mallorca"],
@@ -312,8 +311,8 @@ const LEAGUE_FORMAT_DATA = {
     { tier: 1, name: "National League", teams: 24, rounds: 46, promoted: 2, relegated: 4 }
   ],
   "İspanya": [
-    { tier: 4, name: "La Liga (Primera División)", teams: 20, rounds: 38, promoted: 0, relegated: 3 },
-    { tier: 3, name: "Segunda División (LaLiga Hypermotion)", teams: 22, rounds: 42, promoted: 3, relegated: 4 },
+    { tier: 4, name: "La Liga", teams: 20, rounds: 38, promoted: 0, relegated: 3 },
+    { tier: 3, name: "Segunda División", teams: 22, rounds: 42, promoted: 3, relegated: 4 },
     { tier: 2, name: "Primera Federación", teams: 40, rounds: 38, promoted: 4, relegated: 10 },
     { tier: 1, name: "Segunda Federación", teams: 40, rounds: 38, promoted: 4, relegated: 10 }
   ],
@@ -392,23 +391,30 @@ function academyDivisionsForCountry(country) {
   const divisions = ELITE_YOUTH_TEAMS_BY_COUNTRY[country];
   return divisions ? Object.keys(divisions) : [];
 }
+const CLUBS_IN_DIVISION_CACHE = new WeakMap();
 function clubsInDivision(division) {
-  if (division.groups) return division.groups.flatMap(group =>
-    group.teams.map(([name, city]) => ({ name, city, group: group.name }))
-  );
-  return Object.entries(division.cities).flatMap(([city, clubs]) =>
-    clubs.map(name => ({ name, city }))
-  );
+  if (!division || typeof division !== "object") return [];
+  if (CLUBS_IN_DIVISION_CACHE.has(division)) return CLUBS_IN_DIVISION_CACHE.get(division);
+  const clubs = division.groups
+    ? division.groups.flatMap(group => group.teams.map(([name, city]) => ({ name, city, group: group.name })))
+    : Object.entries(division.cities || {}).flatMap(([city, names]) =>
+      (Array.isArray(names) ? names : []).map(name => ({ name, city })));
+  CLUBS_IN_DIVISION_CACHE.set(division, clubs);
+  return clubs;
 }
 const CLUB_DETAILS_BY_NAME = Object.create(null);
+const CLUBS_BY_COUNTRY_CACHE = new Map();
 Object.entries(CLUB_LEAGUE_DATA).forEach(([country, data]) => {
   data.divisions.forEach(division => clubsInDivision(division).forEach(club => {
     CLUB_DETAILS_BY_NAME[club.name] = { ...club, country, region: data.region, tier: division.tier, league: division.name };
   }));
 });
 function clubsInCountry(country) {
-  const data = CLUB_LEAGUE_DATA[country];
-  return data ? data.divisions.flatMap(clubsInDivision) : [];
+  if (!CLUBS_BY_COUNTRY_CACHE.has(country)) {
+    const data = CLUB_LEAGUE_DATA[country];
+    CLUBS_BY_COUNTRY_CACHE.set(country, data ? data.divisions.flatMap(clubsInDivision) : []);
+  }
+  return CLUBS_BY_COUNTRY_CACHE.get(country);
 }
 const LOCAL_AMATEUR_TEAMS = [
   "Aydın Amatör Spor", "Semt Gençlik Gücü", "Çarşıspor", "İstanbul Mahalle FK", "Ankara Mahalle FK",
@@ -454,6 +460,7 @@ const EUROPEAN_YOUTH_TEAMS = [
 const EUROPEAN_CLUBS = ["Ajax", "Sporting CP", "Sevilla", "Atalanta"];
 const SAVE_KEY = "sokagin-yukselen-yildizi-save";
 const SAVE_SLOTS_KEY = "sokagin-yukselen-yildizi-slots";
+const CORRUPT_SAVE_BACKUP_KEY = "sokagin-yukselen-yildizi-corrupt-slots-backup";
 const REDUCE_MOTION_KEY = "sokagin-yukselen-yildizi-reduce-motion";
 const ACTIVE_SLOT_KEY = "sokagin-yukselen-yildizi-active-slot";
 const SAVE_SLOT_COUNT = 10;
@@ -487,7 +494,7 @@ const CLUB_HOME_BY_NAME = {
   "Gangseo Gençlik": ["Güney Kore", "Seul", "Gangseo-gu"], "Seoul Tigers": ["Güney Kore", "Seul", "Yongsan-gu"],
   "Incheon Mahalle": ["Güney Kore", "Incheon", "Jung-gu"], "Kairat Academy": ["Kazakistan", "Almatı", "Bostandyk"],
   "Kairat Almaty": ["Kazakistan", "Almatı", "Bostandyk"], "Astana FC": ["Kazakistan", "Astana", "Saryarka"],
-  "Almatı Gençlik": ["Kazakistan", "Almatı", "Bostandyk"], "Almaty Gençlik": ["Kazakistan", "Almatı", "Bostandyk"],
+  "Almatı Gençlik": ["Kazakistan", "Almatı", "Bostandyk"],
   "Auezov Atletik": ["Kazakistan", "Almatı", "Auezov"], "Medeu United": ["Kazakistan", "Almatı", "Medeu"],
   "Astana Gençlik": ["Kazakistan", "Astana", "Saryarka"], "Mumbai City FC": ["Hindistan", "Mumbai", "Andheri"],
   "Mumbai City": ["Hindistan", "Mumbai", "Andheri"], "Mumbai Sokak Spor": ["Hindistan", "Mumbai", "Dharavi"],
@@ -534,7 +541,7 @@ const TEAM_NAME_LABELS = {
   "Seul Metro Spor": "서울 메트로 SC", "Mapo Mahalle FK": "마포 동네 FC", "Songpa Atletik": "송파 애슬레틱",
   "Gangseo Gençlik": "강서 유스", "Seoul Tigers": "서울 타이거즈", "Incheon Mahalle": "인천 동네 FC",
   "Kairat Academy": "Қайрат академиясы", "Kairat Almaty": "Қайрат Алматы", "Astana FC": "Астана ФК",
-  "Almatı Gençlik": "Алматы Жастар", "Almaty Gençlik": "Алматы Жастар", "Auezov Atletik": "Әуезов Атлетик",
+  "Almatı Gençlik": "Алматы Жастар", "Auezov Atletik": "Әуезов Атлетик",
   "Medeu United": "Медеу Юнайтед", "Astana Gençlik": "Астана Жастар",
   "Mumbai City FC": "मुंबई सिटी एफसी", "Mumbai City": "मुंबई सिटी", "Mumbai United": "मुंबई यूनाइटेड",
   "Pune City": "पुणे सिटी", "Hyderabad FC": "हैदराबाद एफसी", "Mumbai Sokak Spor": "मुंबई स्ट्रीट क्लब",
@@ -733,12 +740,6 @@ const POSITION_ROLES = {
 const DEFENSIVE_POSITIONS = new Set(["Kaleci", "Sağ Bek", "Sol Bek", "Stoper"]);
 const MIDFIELD_POSITIONS = new Set(["Ön Libero", "Merkez Orta Saha", "Ofansif Orta Saha"]);
 const ATTACKING_POSITIONS = new Set(["Sağ Kanat", "Sol Kanat", "Santrafor"]);
-const MATCH_DISCIPLINE = {
-  handballOutside: "Ceza sahası dışında elle müdahale; rakip serbest vuruş kazandı.",
-  handballInside: "Ceza sahası içinde elle müdahale; rakip penaltı kullandı.",
-  dogsoOutside: "Gol şansı açıkken faul; DOGSO kırmızı kart.",
-  dogsoInside: "Ceza sahası içindeki açık gol fırsatı fauli; penaltı verildi."
-};
 const COOLDOWN_ACTIVITIES = new Set(["cafe", "work", "social", "study", "friends"]);
 const INJURY_SAFE_ACTIVITIES = new Set(["balanced", "recovery", "cafe", "work", "social", "study", "skills", "friends"]);
 const PLAN_LIBRARY = [
@@ -787,7 +788,11 @@ const STORY_EVENTS = [
   { id: "match-insomnia", title: "Derbi öncesi uykusuzluk", description: "Final gecesi heyecandan uyuyamadın; kafanda kaçan goller ve yapacağın hatalar dönüp duruyor.", requirements: ["pro"], choices: [{ title: "Nefes egzersizi ve erken dinlenme", description: "Stres azalır, mental güç korunur", changes: { stress: -3, mental: 2, energy: 2 } }, { title: "Uykusuzluğu kahveyle bastır", description: "Enerji kısa süre artar, stres yükselir", changes: { energy: 3, stress: 3, fatigue: 2 } }] },
   { id: "wonderkid-pressure", title: "Wonderkid etiketi", description: "Basın seni geleceğin yıldızı ilan etti. Beklentiler büyüdükçe sahaya çıkarken ayakların ağırlaşıyor.", requirements: ["young", "pro"], choices: [{ title: "Kendi hedefini belirle, etiketi boş ver", description: "Mental ve stres kontrolü", changes: { mental: 3, stress: -2 } }, { title: "Beklentiyi motivasyona çevir", description: "Yetenek ve şöhret, baskı da artar", changes: { skill: 2, fame: 2, stress: 3 } }] },
   { id: "late-night-food", title: "Gece yarısı gizli kaçamak", description: "Diyetisyene görünmeden mahalle büfesinden ağır bir şeyler yedin. Sabah antrenmanında miden rahatsız olabilir.", requirements: ["pro"], choices: [{ title: "Diyetisyene dürüstçe anlat", description: "Disiplin ve toparlanma", changes: { coachTrust: 2, stress: -1 }, traits: { nutrition: 1 } }, { title: "Sakla ve antrenmana çık", description: "Moral korunur, enerji ve disiplin düşebilir", changes: { morale: 1, energy: -3, coachTrust: -2 }, traits: { nutrition: -1 } }] },
-  { id: "roots-return", title: "Başladığın mahalleye dönüş", description: "Kariyerinin son çemberinde çocukluğunun kulübü seni bedelsiz geri çağırıyor. Futbolu başladığın topraklarda bitirme fırsatı.", requirements: ["senior"], choices: [{ title: "Mahalle kulübüne dön", description: "Kariyerini köklerinde tamamla", changes: { morale: 5, family: 5, fame: 2 }, traits: { returnToRoots: true }, set: { returnToRoots: true } }, { title: "Profesyonel sahnede kal", description: "Bir sezon daha yarış, baskı sürer", changes: { coachTrust: 2, stress: 1 } }] }
+  { id: "roots-return", title: "Başladığın mahalleye dönüş", description: "Kariyerinin son çemberinde çocukluğunun kulübü seni bedelsiz geri çağırıyor. Futbolu başladığın topraklarda bitirme fırsatı.", requirements: ["senior"], choices: [{ title: "Mahalle kulübüne dön", description: "Kariyerini köklerinde tamamla", changes: { morale: 5, family: 5, fame: 2 }, traits: { returnToRoots: true }, set: { returnToRoots: true } }, { title: "Profesyonel sahnede kal", description: "Bir sezon daha yarış, baskı sürer", changes: { coachTrust: 2, stress: 1 } }] },
+  { id: "broken-captain-load", title: "Doktorun dönüş protokolü", description: "Kulüp doktoru ACL ve menisküs dönüşünde yük sınırını hatırlatıyor. Yoğun antrenman ritmi hızlandırabilir ama nüks riskini artırır.", requirements: ["broken-captain"], choices: [{ title: "Kademeli yük ve toparlanma", description: "Özgüven ve istikrar kazan; gelişim yavaşlar", changes: { fatigue: -4, energy: 3, mental: 2, morale: 1 }, traits: { injuryConfidence: 2, workloadLimit: 4 } }, { title: "Acele edip çift idman yap", description: "Yetenek ve hoca güveni; yorgunluk ve nüks riski artar", changes: { skill: 2, fatigue: 8, coachTrust: 3 }, traits: { injuryConfidence: -2, injuryRisk: true, workloadLimit: -4 } }] },
+  { id: "broken-captain-doubt", title: "İkili mücadelede tereddüt", description: "Yüksek tempolu bir anda eski sakatlığın aklına geldi. Doktor kontrollü temas öneriyor; takım arkadaşların sahada cesaretini görmek istiyor.", requirements: ["broken-captain"], choices: [{ title: "Doğru anı bekle, güvenle oyna", description: "Soğukkanlılık ve kontrollü özgüven", changes: { mental: 2, stress: -2, coachTrust: 1 }, traits: { injuryConfidence: 1 } }, { title: "Her topa sert gir", description: "Tribün alkışı ve mücadele; fiziksel zorlanma riski", changes: { morale: 2, fatigue: 5, fanLove: 2 }, traits: { injuryRisk: true } }] },
+  { id: "wonderkid-expectations", title: "A takımda kredi süresi", description: "Teknik heyetin desteği yüksek ama her hatan manşet oluyor. İlk aylarda sabır mı isteyeceksin, beklentiyi hemen mi karşılayacaksın?", requirements: ["wonderkid"], choices: [{ title: "Sürece ve antrenmana odaklan", description: "Teknik gelişim bonusu ve stres kontrolü", changes: { skill: 2, mental: 2, stress: -1 }, traits: { coachTactic: "Gelişim odaklı" } }, { title: "Büyük söz ver, büyük oyna", description: "Taraftar desteği; kötü maçlarda beklenti baskısı artar", changes: { morale: 2, fame: 2, stress: 3, fanLove: 2 } }] },
+  { id: "warrior-cup-night", title: "Kupa gecesinde direnç sınavı", description: "Alt lig deplasmanında skor geride ve zemin ağır. Takım enerjini bekliyor; mücadeleyle öne çıkabilir ya da doğru anı kollayabilirsin.", requirements: ["lower-league-warrior"], choices: [{ title: "Presi sürdür ve mücadele et", description: "Savaşçı ruhu ve tribün desteği; yorgunluk artar", changes: { morale: 3, fanLove: 2, fatigue: 4, mental: 1 }, traits: { leadership: 1 } }, { title: "Enerjini koru, pas kanalını kapat", description: "Taktik uyum ve maç sonu direnci", changes: { chem: 2, energy: 2, coachTrust: 2 }, traits: { tacticalFit: 1 } }] }
 ];
 const PAGES = {
   dashboard: "GENEL BAKIŞ", week: "HAFTALIK PLAN", match: "MAÇ MERKEZİ",
@@ -828,8 +833,6 @@ const BOOT_COLORWAYS = {
 };
 const ACCESSORY_LABELS = ["Kaptan bandı", "Taraftar atkısı", "Sokak şapkası", "Bileklik", "Spor çantası", "Kolye", "Bere", "Güneş gözlüğü", "Saat", "Çorap seti", "Şal", "Rozet"];
 const SHOE_BRANDS = ["Nike", "adidas", "PUMA", "Mahalle Atölyesi", "Saha 34"];
-const ACCESSORY_TYPES = ["Aksesuar", "Sokak stili", "Maç günü", "Takım ekipmanı"];
-const RANDOM_NAMES = ["Sakin Başlangıç", "Ters Köşe", "Son Dakika", "Kaptan Serisi", "Yükselen Yıldız", "Mahalle İşi", "Yol Arkadaşı", "İlk Adım", "Usta Dokunuş", "Saha Işığı"];
 const FEATURED_PRODUCTS = [
   { id: "boot-canvas", kind: "boot", brand: "Mahalle Atölyesi", name: "Krem kanvas · lacivert dikişli bez krampon", tier: 0, cost: 250, bonus: 0, mudSlipRisk: 1.35, description: "Krem bez saya, lacivert bağcık, güçlendirilmiş burun ve kalın gri kauçuk taban; çamurda tutuşu zayıf.", effectText: "Bonus yok · Çamurlu zeminde sakatlık riski artar" },
   { id: "boot-plastic", kind: "boot", brand: "Semt Pazarı", name: "Grafit-turuncu plastik dişli çakma krampon", tier: 0, cost: 700, bonus: 1, matchFatigue: 2, description: "Grafit plastik saya, parlak turuncu kalıplı dişler ve sert topuk; tutuş sağlar ama ayağı yorar.", effectText: "Maç sonu yorgunluk +2" },
@@ -873,7 +876,6 @@ function normalizeMatchStatistics(match) {
   match.assists = clamp(Number.isFinite(match.assists) ? Math.floor(match.assists) : 0, 0, 6);
   match.assistMinutes = Array.isArray(match.assistMinutes) ? match.assistMinutes : [];
   match.goalMinutes = Array.isArray(match.goalMinutes) ? match.goalMinutes : [];
-  match.assists = Math.min(match.assists, match.scoreFor);
   match.goals = Math.min(match.goals, match.scoreFor);
   match.assists = Math.min(match.assists, match.scoreFor - match.goals);
   match.goals = Math.max(0, match.goals);
@@ -882,6 +884,14 @@ function scaledSkillGain(baseGain) {
   const skill = Number.isFinite(state.stats.skill) ? state.stats.skill : 0;
   const diminishingFactor = skill < 55 ? 1 : skill < 75 ? 0.72 : skill < 90 ? 0.42 : 0.18;
   return baseGain * diminishingFactor;
+}
+function skillPotentialCap() {
+  const traits = state.storyTraits || {};
+  return Number.isFinite(traits.potentialCap) ? Math.min(traits.potential, traits.potentialCap) : 100;
+}
+function applySkillGain(baseGain, multiplier = 1) {
+  const gain = scaledSkillGain(baseGain) * multiplier;
+  state.stats.skill = clamp(state.stats.skill + gain, 0, skillPotentialCap());
 }
 function randomInt(min, max) {
   const safeMin = Number.isFinite(min) ? Math.ceil(min) : 0;
@@ -960,6 +970,50 @@ const ENTERTAINMENT_ASSETS = [
 ];
 function vehicleDetails(id) { return VEHICLES.find(vehicle => vehicle.id === id) || null; }
 
+const CAREER_ARCHETYPES = {
+  wonderkid: {
+    name: "Akademinin Altın Çocuğu",
+    story: "10 yaşından beri aynı tesisin kapısından giren, altyapı rekorları ve özel teknik raporla A takıma yükselmiş 17 yaşındaki proje oyuncusu.",
+    traits: "Yüksek teknik beklenti · hızlı hücum gelişimi · hatalarda artan medya baskısı"
+  },
+  "lower-league-warrior": {
+    name: "Çamurdan Çıkan İnatçı",
+    story: "Sert deplasmanlarda ve zorlu zeminlerde süre alarak TFF 2. Lig'de kendini kanıtlamaya çalışan 17 yaşındaki mücadeleci oyuncu.",
+    traits: "Savaşçı ruhu · daha yüksek fiziksel direnç · istikrarda erken transfer ilgisi"
+  },
+  "broken-captain": {
+    name: "Kırık Kaptan: Yarım Kalan Hesap",
+    story: "16 yaşında kupa yarı finalinin 88. dakikasında ceza sahası girişindeki sert müdahaleyle ön çapraz bağ ve menisküsü yırtılan; 14 aylık tedaviden sonra 17 yaşında son dönüş şansını alan eski altyapı ve genç milli takım kaptanı.",
+    traits: "64 OVR · sakatlık öncesi tavan 76 · kilitli 88–92 potansiyel · doktorun yüklenme sınırı"
+  }
+};
+const NEWS_HEADLINES = [
+  { id: "studio-three-years", category: "Spor Programı", title: "Gece masasında yine Avrupa hesabı", text: "Eski futbolcular genç oyuncuların gelişim takvimini tartışırken yorumcuların biri üç yıla Avrupa tahmini yaptı." },
+  { id: "studio-old-days", category: "Spor Programı", title: "Eski kaptandan nostaljik kıyas", text: "Program yorumcusu, bugünün gençlerinin daha fazla maç ve daha az dinlenme arasında sıkıştığını söyledi." },
+  { id: "studio-statistics", category: "Spor Programı", title: "İstatistikler stüdyoyu ikiye böldü", text: "Bir yorumcu pas yüzdesini öne çıkarırken diğeri kritik anlardaki doğru kararı daha değerli buldu." },
+  { id: "board-backing", category: "Yönetim", title: "Başkan: Hocamızın arkasındayız", text: "Yönetim, son haftalardaki sonuçlara rağmen teknik heyete güven mesajı verdi." },
+  { id: "transfer-paperwork", category: "Transfer Kulisi", title: "Son gün evrak telaşı", text: "Kulüp çevresinde kiralık ve bonservis görüşmelerinin son saatlere kadar sürdüğü konuşuluyor." },
+  { id: "bonus-debate", category: "Yönetim", title: "Prim toplantısı uzadı", text: "Oyuncuların maç başı primleri ve sezon hedefleri üzerine yapılan görüşmede ortak noktaya varılmaya çalışılıyor." },
+  { id: "ref-var-check", category: "Hakem · VAR", title: "VAR çizgisi tartışması yeniden gündemde", text: "Hafta sonundaki kritik pozisyon, spor programlarında ve taraftar hesaplarında uzun süre konuşuldu." },
+  { id: "discipline-board", category: "Hakem · PFDK", title: "Disiplin kurulu kararları bekleniyor", text: "Tartışmalı kartların ardından kulüplerin kurul açıklamasını takip ettiği bildirildi." },
+  { id: "fixture-pressure", category: "Lig Gündemi", title: "Fikstür sıkışıklığı teknik heyetleri düşündürüyor", text: "Peş peşe gelen maçlar, rotasyon ve oyuncu sağlığı tartışmalarını yeniden öne çıkardı." },
+  { id: "away-bus", category: "Alt Lig", title: "Uzun deplasman yolculuğu başladı", text: "Alt lig ekipleri zorlu hava ve yol koşullarına rağmen maç öncesi hazırlıklarını sürdürüyor." },
+  { id: "ground-condition", category: "Alt Lig", title: "Zemin şartları maç planını değiştirebilir", text: "Teknik ekipler, ağır sahada ikili mücadele ve enerji yönetiminin belirleyici olacağını düşünüyor." },
+  { id: "academy-scout", category: "Altyapı", title: "Scoutlar gençlik maçlarında not tuttu", text: "Birden fazla kulübün gözlemcisi altyapı karşılaşmalarında genç oyuncuları takip etti." },
+  { id: "cup-underdog", category: "Kupa", title: "Kupa haftasında sürpriz hesapları", text: "Alt lig temsilcileri, güçlü rakiplerine karşı disiplinli oyunla tur arayacak." },
+  { id: "captaincy-talk", category: "Takım Gündemi", title: "Soyunma odasında liderlik konuşuluyor", text: "Takım içindeki genç ve deneyimli oyuncuların sorumluluk paylaşımı gündeme geldi." },
+  { id: "press-conference", category: "Basın", title: "Basın toplantısında temkinli mesajlar", text: "Teknik heyet, sonuçtan bağımsız olarak oyuncuların gelişim ve toparlanma sürecine vurgu yaptı." },
+  { id: "supporters-visit", category: "Tribün", title: "Taraftarlar antrenman tesisinde takıma destek verdi", text: "Tribünden gelen mesajlarda mücadele ve forma aidiyetinin önemine dikkat çekildi." },
+  { id: "injury-management", category: "Sağlık Ekibi", title: "Kulüp doktorlarından yük uyarısı", text: "Sağlık ekipleri yoğun fikstürde uyku, toparlanma ve kademeli yük artışının önemini hatırlattı." },
+  { id: "lower-league-rivalry", category: "Alt Lig", title: "Anadolu deplasmanında tribünler hazır", text: "Yerel rekabetin yüksek olduğu karşılaşma öncesi ev sahibi taraftarlar tribün çağrısı yaptı." },
+  { id: "fan-rumour", category: "Transfer Kulisi", title: "Sosyal medyada doğrulanmamış iddia", text: "Taraftar hesaplarında dolaşan transfer söylentisi için kulüplerden resmi açıklama gelmedi." },
+  { id: "training-load", category: "Sağlık Ekibi", title: "Kondisyon ekibi dinlenme planını güncelledi", text: "Antrenman yoğunluğu, oyuncuların yorgunluk ve maç yüküne göre yeniden değerlendiriliyor." },
+  { id: "wonderkid-watch", category: "Kişisel Dosya", title: "Akademinin altın çocuğu mercek altında", text: "Altyapıdan gelen genç yeteneğin her dokunuşu beklenti ve sabır tartışmasını büyütüyor.", archetype: "wonderkid" },
+  { id: "warrior-watch", category: "Kişisel Dosya", title: "Çamurdan çıkan inatçı üst lig radarında", text: "Zorlu deplasmanlarda gösterilen mücadele, üst kademe kulüplerinin scout raporlarına girdi.", archetype: "lower-league-warrior" },
+  { id: "captain-return", category: "Kişisel Dosya", title: "Kırık Kaptan için dönüş takvimi başladı", text: "Eski genç milli kaptan, 14 aylık tedavi sonrası doktorun kontrollü yük sınırıyla yeniden ritim arıyor.", archetype: "broken-captain" },
+  { id: "captain-doubt", category: "Kişisel Dosya", title: "Tribünde aynı soru: Eski gücüne dönecek mi?", text: "Kritik ikili mücadeleler ve kondisyon seviyesi, dönüş yapan kaptanın önündeki ilk sınavlar olacak.", archetype: "broken-captain" }
+];
+
 function freshState() {
   return {
     player: null, page: "dashboard", week: 1, money: 1200, stats: { skill: 35, fatigue: 12, morale: 65, stress: 16, fame: 0, family: 70, chem: 50, energy: 88, mental: 70, speed: 50, streetRating: 15, resilience: 75, form: 72 },
@@ -972,13 +1026,13 @@ function freshState() {
     inventory: [], equipped: { boot: null, accessory: null, outfit: null, grooming: null }, appearance: { street: "Mahalle stili", match: "Kulüp forması", grooming: "Klasik mahalle berberi" },
     home: null, car: null, entertainment: null, carCondition: 100, carMirrorBroken: false, deliveryShiftWeek: 0, motorVlogWeek: 0, dietitianWeeks: 0,
     debt: 0, debtWeeks: 0, injury: null, selectedPlan: null, lastPlan: null, planSkipped: false, trainingStreak: 0, socialStreak: 0, planHistory: [],
-    pendingEvents: [], recentNews: [], recentComments: [], match: null, matchPlayed: false, eventCooldown: 0, weekPlans: [], mediaFollowers: 0,
+    pendingEvents: [], recentNews: [], newsArchive: [], usedNews: [], recentComments: [], match: null, matchPlayed: false, eventCooldown: 0, weekPlans: [], mediaFollowers: 0,
     agent: null, agentOffer: false, agentDeclined: false, marketValue: 0, sponsorIncome: 0, sponsorOffer: null, activeSponsor: null, sponsorCooldownUntil: 0,
     nationalInvite: null, nationalCaps: 0, nationalTournaments: 0,
     captain: false, captainTalkWeek: 0, yellowCards: 0, suspensionMatches: 0, loanOffer: false, loan: null,
     chronicInjury: null, returnFear: false, familyVisitCooldown: 0, communitySupport: 0, recentHighlightIds: [],
     storyEvent: null, storyHistory: [],
-    storyTraits: { weakFoot: 0, refereeRespect: 0, divingSkill: 0, tacticalFit: 0, coachTactic: "Dengeli", setPieceSkill: 0, freeKickStyle: "", facilityLevel: 1, leadership: 0, contractAwareness: 0, injuryConfidence: 0, injuryRisk: false, nutrition: 0, financialLiteracy: 0, friendBond: 60, retirementPlan: "", nationalChoice: "", bootSponsor: "", starterStatus: "Normal", foreignStatus: "Yerli statüsü", shirtNumber: 0, styleFollowing: 0, ownGoalRecovery: 0, communityTies: 0, coldReadiness: 0, returnToRoots: false },
+    storyTraits: { archetype: "wonderkid", weakFoot: 0, refereeRespect: 0, divingSkill: 0, tacticalFit: 0, coachTactic: "Dengeli", setPieceSkill: 0, freeKickStyle: "", facilityLevel: 1, leadership: 0, contractAwareness: 0, injuryConfidence: 0, injuryRisk: false, nutrition: 0, financialLiteracy: 0, friendBond: 60, retirementPlan: "", nationalChoice: "", bootSponsor: "", starterStatus: "Normal", foreignStatus: "Yerli statüsü", shirtNumber: 0, styleFollowing: 0, ownGoalRecovery: 0, communityTies: 0, coldReadiness: 0, returnToRoots: false, potential: 84, potentialCap: 84, potentialRange: "84–90", archetypeMilestones: [], gameVision: 0, composure: 0, passIQ: 0, setPieceIQ: 0, workloadLimit: 100 },
     careerRetired: false, careerArchived: false, retirementRole: null, retirementReview: null, coachCareer: null,
     seasonHistory: []
   };
@@ -989,6 +1043,8 @@ let shopFilter = "all";
 let shopTierFilter = "all";
 let shopSearch = "";
 let activeSlot = 0;
+let saveSlotsWarning = "";
+let corruptSaveRaw = null;
 let advanceWeekInProgress = false;
 let autoSaveTimer = null;
 let settingsReturnToWelcome = false;
@@ -1007,24 +1063,46 @@ function openDialogExclusively(dialog, returnToWelcome = false) {
 }
 
 function readSaveSlots() {
-  let rawSlots = null;
-  try { rawSlots = localStorage.getItem(SAVE_SLOTS_KEY); } catch (error) { return Array(SAVE_SLOT_COUNT).fill(null); }
+  corruptSaveRaw = null;
+  let rawSlots;
+  try {
+    rawSlots = localStorage.getItem(SAVE_SLOTS_KEY);
+  } catch (error) {
+    saveSlotsWarning = "Tarayıcı kayıt alanı okunamadı. Depolama izinlerini kontrol et.";
+    console.error("Kariyer kayıt yuvaları okunamadı:", error);
+    return Array(SAVE_SLOT_COUNT).fill(null);
+  }
   if (rawSlots) {
     try {
       const parsedSlots = JSON.parse(rawSlots);
       if (!Array.isArray(parsedSlots)) throw new Error("Kayıt yuvaları beklenen biçimde değil.");
-      return Array.from({ length: SAVE_SLOT_COUNT }, (_, index) => parsedSlots[index] || null);
+      return Array.from({ length: SAVE_SLOT_COUNT }, (_, index) => {
+        const saved = parsedSlots[index];
+        if (saved == null) return null;
+        if (saved && typeof saved === "object" && saved.player && typeof saved.player === "object" &&
+            saved.stats && typeof saved.stats === "object" && Number.isFinite(saved.week) && saved.week >= 1) {
+          return saved;
+        }
+        corruptSaveRaw = rawSlots;
+        saveSlotsWarning = "Bir veya daha fazla kariyer kaydı bozuk. Sağlam kayıtlar korunuyor; bozuk verinin yedeği ilk kayıtta alınacak.";
+        console.error(`Kariyer ${index + 1} kaydı geçersiz biçimde; bu yuva boş gösteriliyor.`);
+        return null;
+      });
     } catch (error) {
-      console.warn("Bozuk kayıt yuvası verisi; güvenli varsayılanlar kullanılacak:", error);
+      corruptSaveRaw = rawSlots;
+      saveSlotsWarning = "Kariyer kayıt listesi bozuk. Eski kayıt varsa kurtarılacak; yeni kayıt yazılırken bozuk verinin yedeği alınacak.";
+      console.error("Bozuk kayıt yuvası verisi; eski kayıt kurtarılmaya çalışılıyor:", error);
       const fallbackSlots = Array(SAVE_SLOT_COUNT).fill(null);
       try {
         const legacySave = localStorage.getItem(SAVE_KEY);
         if (legacySave) {
           const parsedLegacy = JSON.parse(legacySave);
-          if (parsedLegacy && parsedLegacy.player) fallbackSlots[0] = parsedLegacy;
+          if (parsedLegacy && parsedLegacy.player && parsedLegacy.stats && Number.isFinite(parsedLegacy.week)) {
+            fallbackSlots[0] = parsedLegacy;
+          }
         }
       } catch (legacyError) {
-        console.warn("Eski tek-kayıt yedeği de okunamadı:", legacyError);
+        console.error("Eski tek-kayıt yedeği de okunamadı:", legacyError);
       }
       return fallbackSlots;
     }
@@ -1034,12 +1112,24 @@ function readSaveSlots() {
     const legacySave = localStorage.getItem(SAVE_KEY);
     if (legacySave) {
       const parsedLegacy = JSON.parse(legacySave);
-      if (parsedLegacy && parsedLegacy.player) slots[0] = parsedLegacy;
+      if (parsedLegacy && parsedLegacy.player && parsedLegacy.stats && Number.isFinite(parsedLegacy.week)) {
+        slots[0] = parsedLegacy;
+      } else {
+        saveSlotsWarning = "Eski kariyer kaydı bozuk; yeni bir kariyer başlatabilirsin.";
+      }
     }
   } catch (error) {
-    console.warn("Eski kariyer kaydı okunamadı:", error);
+    saveSlotsWarning = "Eski kariyer kaydı okunamadı; yeni bir kariyer başlatabilirsin.";
+    console.error("Eski kariyer kaydı okunamadı:", error);
   }
   return slots;
+}
+function writeSaveSlots(slots) {
+  if (corruptSaveRaw !== null) {
+    localStorage.setItem(CORRUPT_SAVE_BACKUP_KEY, corruptSaveRaw);
+  }
+  localStorage.setItem(SAVE_SLOTS_KEY, JSON.stringify(slots));
+  corruptSaveRaw = null;
 }
 function restoreState(parsed) {
   if (!parsed || !parsed.player || !parsed.stats || typeof parsed.week !== "number") return false;
@@ -1077,11 +1167,22 @@ function restoreState(parsed) {
   state.seasonStats.ratingTotal = Math.max(0, Number.isFinite(state.seasonStats.ratingTotal) ? state.seasonStats.ratingTotal : 0);
   state.player.age = Math.max(17, Math.min(40, Number.isFinite(state.player.age) ? Math.floor(state.player.age) : 17));
   state.money = Math.max(0, Number.isFinite(state.money) ? state.money : defaults.money);
+  state.storyTraits.potential = Number.isFinite(state.storyTraits.potential) ? clamp(state.storyTraits.potential) : defaults.storyTraits.potential;
+  state.storyTraits.potentialCap = Number.isFinite(parsed.storyTraits?.potentialCap)
+    ? clamp(parsed.storyTraits.potentialCap, 0, state.storyTraits.potential)
+    : state.storyTraits.archetype === "broken-captain" ? 76 : state.storyTraits.potential;
+  state.storyTraits.archetypeMilestones = Array.isArray(state.storyTraits.archetypeMilestones)
+    ? state.storyTraits.archetypeMilestones.filter(item => typeof item === "string")
+    : [];
+  state.usedNews = Array.isArray(parsed.usedNews) ? parsed.usedNews.filter(item => typeof item === "string") : [];
+  state.newsArchive = Array.isArray(parsed.newsArchive)
+    ? parsed.newsArchive.filter(item => item && typeof item.title === "string" && typeof item.text === "string").slice(0, 100)
+    : [];
   Object.keys(state.stats).forEach(key => {
     state.stats[key] = clamp(Number.isFinite(state.stats[key]) ? Number(state.stats[key]) : defaults.stats[key] || 0);
   });
   [
-    "fixtures", "standings", "pendingEvents", "recentNews", "recentComments",
+    "fixtures", "standings", "pendingEvents", "recentNews", "newsArchive", "usedNews", "recentComments",
     "inventory", "unlockedPerks", "planHistory", "seasonHistory", "storyHistory"
   ].forEach(key => {
     if (!Array.isArray(state[key])) state[key] = [];
@@ -1130,7 +1231,7 @@ function save() {
     if (!state.player) return false;
     const slots = readSaveSlots();
     slots[activeSlot] = state;
-    localStorage.setItem(SAVE_SLOTS_KEY, JSON.stringify(slots));
+    writeSaveSlots(slots);
     localStorage.setItem(ACTIVE_SLOT_KEY, String(activeSlot));
     return true;
   } catch (error) {
@@ -1161,17 +1262,24 @@ function renderCareerSlots() {
   const slots = readSaveSlots();
   const continueButton = document.getElementById("continue-career");
   if (continueButton) continueButton.disabled = !slots.some(slot => slot && slot.player);
-  document.getElementById("career-slots-list").innerHTML = slots.map((saved, index) => {
+  const slotsList = document.getElementById("career-slots-list");
+  if (!slotsList) return;
+  const warning = saveSlotsWarning
+    ? `<p class="save-warning" role="status">${escapeHtml(saveSlotsWarning)}</p>`
+    : "";
+  slotsList.innerHTML = warning + slots.map((saved, index) => {
     const player = saved && saved.player;
     const active = index === activeSlot;
+    const savedArchetype = saved && (CAREER_ARCHETYPES[saved.start] || CAREER_ARCHETYPES[saved.storyTraits?.archetype]);
     const description = player
-      ? `${escapeHtml(player.name)} · ${escapeHtml(teamLabel(saved.club || "Kulüpsüz"))} · ${saved.week || 1}. hafta`
+      ? `${escapeHtml(player.name)} · ${escapeHtml(teamLabel(saved.club || "Kulüpsüz"))} · ${escapeHtml(savedArchetype?.name || "Kariyer")} · ${saved.week || 1}. hafta`
       : "Henüz kariyer oluşturulmadı";
     const actions = player
       ? `<div class="career-slot-actions"><button class="button button-secondary" data-slot-open="${index}">${active ? "Açık" : "Yükle"}</button><button class="button button-danger" data-slot-delete="${index}" aria-label="Kariyer ${index + 1} kaydını sil">Sil</button></div>`
       : `<button class="button button-primary" data-slot-open="${index}">Yeni kariyer</button>`;
     return `<article class="career-slot ${active ? "active" : ""}"><div class="career-slot-info"><strong>Kariyer ${index + 1}${active ? " · Aktif" : ""}</strong><small>${description}</small></div>${actions}</article>`;
   }).join("");
+  saveSlotsWarning = "";
 }
 function deleteCareerSlot(index) {
   if (!Number.isInteger(index) || index < 0 || index >= SAVE_SLOT_COUNT) return;
@@ -1182,7 +1290,7 @@ function deleteCareerSlot(index) {
   if (!window.confirm(`"${playerName}" adlı oyuncunun Kariyer ${index + 1} kaydı kalıcı olarak silinecek. Devam edilsin mi?`)) return;
   slots[index] = null;
   try {
-    localStorage.setItem(SAVE_SLOTS_KEY, JSON.stringify(slots));
+    writeSaveSlots(slots);
   } catch (error) {
     console.error("Kariyer yuvası silinemedi:", error);
     toast("Kariyer silinemedi. Tarayıcı depolama alanını kontrol et.");
@@ -1216,7 +1324,7 @@ function switchCareerSlot(index) {
   try {
     const slots = readSaveSlots();
     activeSlot = index;
-    localStorage.setItem(SAVE_SLOTS_KEY, JSON.stringify(slots));
+    writeSaveSlots(slots);
     localStorage.setItem(ACTIVE_SLOT_KEY, String(activeSlot));
     const manager = document.getElementById("career-dialog");
     careerManagerReturnToWelcome = false;
@@ -1328,8 +1436,10 @@ function renderCareerProfileSummary() {
   const name = state.player ? escapeHtml(state.player.name) : "Yeni kariyer";
   const club = state.player ? escapeHtml(teamLabel(currentClub())) : "Henüz kulüp seçilmedi";
   const position = state.player ? escapeHtml(state.position) : "Mevkini oluştur";
+  const archetype = state.player ? CAREER_ARCHETYPES[state.start]?.name || "Kariyer" : "";
   return `<div class="profile-summary">
     <div class="profile-player"><strong>${name}</strong><small>${position} · ${club}</small></div>
+    ${state.player ? `<div class="profile-archetype">${escapeHtml(archetype)} · OVR ${Math.round(state.stats.skill)} · potansiyel tavanı ${Math.round(state.storyTraits.potentialCap || state.storyTraits.potential)}/100</div>` : ""}
     <div class="profile-stars" aria-label="Oyuncu yıldız değeri ${starScore.toFixed(1)} / 5">${stars}<strong>${starScore.toFixed(1)} / 5</strong></div>
     <div class="profile-stat-grid">
       <span><small>Maç</small><strong>${state.matches}</strong></span>
@@ -1493,7 +1603,11 @@ function currentLeague() {
   }
   return "Mahalle Ligi";
 }
-function currentClub() { return state.club || `${state.city} Mahalle FK`; }
+function currentClub() {
+  if (state?.club) return state.club;
+  const city = state?.city || "Mahalle";
+  return `${city} Mahalle FK`;
+}
 function totalLeagueRounds() { return state.fixtures.length || 38; }
 function currentRound() {
   const rounds = totalLeagueRounds();
@@ -1551,6 +1665,7 @@ function setupLeague(clubName, kind, division = "U19") {
   state.leagueOffset = Math.max(0, state.week - 1);
 }
 function fixtureForCurrentRound() {
+  if (!state || !Array.isArray(state.fixtures) || !state.fixtures.length) return null;
   const round = state.fixtures[currentRound() - 1] || [];
   return round.find(fixture => fixture.home === currentClub() || fixture.away === currentClub());
 }
@@ -1625,12 +1740,8 @@ function statBar(name, key, icon, tone, caption) {
 function updateHeader() {
   const money = document.getElementById("header-money");
   const balance = document.getElementById("header-balance");
-  const week = document.getElementById("header-week");
-  const title = document.getElementById("page-title");
   if (money) money.textContent = new Intl.NumberFormat("tr-TR").format(Math.max(0, Math.round(state.money)));
   if (balance) balance.hidden = !state.player;
-  if (week) week.textContent = `${state.week}. HAFTA`;
-  if (title) title.textContent = PAGES[state.page] || PAGES.dashboard;
   document.querySelectorAll(".nav-item").forEach(button => button.classList.toggle("active", button.dataset.page === state.page));
 }
 function heading(page) {
@@ -1639,8 +1750,12 @@ function heading(page) {
 }
 function renderCareerPath() {
   const careerStages = CAREER_STAGES.map((stage, index) =>
-    state.start === "lower-league-warrior" && index === 0
-      ? { ...stage, title: "Alt Lig Savaşçısı & A takım" }
+    index === 0
+      ? { ...stage, title: state.start === "lower-league-warrior"
+        ? "Çamurdan Çıkan İnatçı & A takım"
+        : state.start === "broken-captain"
+          ? "Yarım Kalan Hesap & A takıma dönüş"
+          : "Akademinin Altın Çocuğu & A takım" }
       : stage
   );
   const careerStageIndex = Math.max(0, careerStages.findIndex(stage => stage.id === state.careerStage));
@@ -1706,7 +1821,11 @@ function getTrainingInjuryChance(planId, projected) {
   const loadMultiplier = Math.pow(1.5, Math.max(0, streak - 1));
   const fatigueMultiplier = 1 + Math.max(0, fatigue - 55) / 60;
   const resilienceMultiplier = 1 + Math.max(0, 70 - resilience) / 90;
-  return Math.min(0.95, plan.injury * loadMultiplier * fatigueMultiplier * resilienceMultiplier);
+  const brokenCaptainLoad = state.start === "broken-captain"
+    ? 1.45 + Math.max(0, fatigue - state.storyTraits.workloadLimit) / 35 + (state.stats.energy < 45 ? 0.35 : 0)
+    : 1;
+  const warriorResilience = state.start === "lower-league-warrior" ? 0.82 : 1;
+  return Math.min(0.95, plan.injury * loadMultiplier * fatigueMultiplier * resilienceMultiplier * brokenCaptainLoad * warriorResilience);
 }
 function overtrainingMultiplier() {
   return Math.pow(1.5, Math.max(0, state.trainingStreak - 1));
@@ -1715,9 +1834,7 @@ function renderOriginPanel() {
   const details = CLUB_DETAILS_BY_NAME[teamBaseName(currentClub())];
   const country = details?.country || state.leagueCountry || state.player.country;
   const city = details?.city || state.city;
-  const startStory = state.start === "lower-league-warrior"
-    ? "17 yaşında büyük umut vadeden bir oyuncu olarak alt lig mücadelesine başladın."
-    : "Altyapıdan A takıma çağrılan wonderkid olarak profesyonel lig kariyerine başladın.";
+  const startStory = (CAREER_ARCHETYPES[state.start] || CAREER_ARCHETYPES.wonderkid).story;
   return `<div class="panel origin-panel"><div class="panel-heading"><h2>${escapeHtml(teamLabel(currentClub()))}</h2><span>PROFESYONEL KADRO</span></div><p class="subtle">${escapeHtml(country)} · ${escapeHtml(city)}. ${escapeHtml(startStory)}</p><div class="origin-details"><span><small>Lig</small><strong>${escapeHtml(currentLeague())}</strong></span><span><small>Rol</small><strong>${escapeHtml(state.firstTeam ? "A takım kadrosu" : "Altyapı kadrosu")}</strong></span><span><small>Kadro durumu</small><strong>${escapeHtml(squadRoleLabel())}</strong></span></div></div>`;
 }
 function hasCoachTrustTrack() {
@@ -1793,7 +1910,10 @@ function renderStoryEvent() {
 }
 function renderStoryProfile() {
   const traits = state.storyTraits;
+  const archetype = CAREER_ARCHETYPES[state.start] || CAREER_ARCHETYPES.wonderkid;
   const details = [
+    ["Başlangıç arketipi", archetype.name],
+    ["Mevcut OVR / potansiyel tavanı", `${Math.round(state.stats.skill)} / ${Math.round(traits.potentialCap || traits.potential)}`],
     ["Zayıf ayak", `${traits.weakFoot}/5`],
     ["Hakem sicili", traits.refereeRespect > 0 ? `+${traits.refereeRespect}` : String(traits.refereeRespect)],
     ["Duran top", traits.freeKickStyle || "Henüz uzmanlaşmadı"],
@@ -1801,7 +1921,16 @@ function renderStoryProfile() {
     ["Tesis seviyesi", `${traits.facilityLevel}/5`],
     ["Milli tercih", traits.nationalChoice || state.player.country],
     ["Forma numarası", traits.shirtNumber || "Kulüp belirler"],
-    ["Wonderkid potansiyeli", traits.potential ? `${traits.potential}/100` : "84–90/100"],
+    ["Gizli potansiyel bandı", traits.potentialRange || (state.start === "broken-captain" ? "88–92" : "84–90")],
+    ["Açılabilir tavan", `${Math.round(traits.potential || 84)} · mevcut kilit ${Math.round(traits.potentialCap || traits.potential)}/100`],
+    ...(state.start === "broken-captain" ? [
+      ["Sakatlık geçmişi", traits.injuryHistory || "Ön çapraz bağ ve menisküs · 14 ay tedavi"],
+      ["Sakatlık öncesi OVR tavanı", `${traits.preInjuryCeiling || 76}`],
+      ["Dönüş aşaması", traits.recoveryPhase || "Kademeli dönüş"],
+      ["Oyun görüşü / soğukkanlılık", `${traits.gameVision}/100 · ${traits.composure}/100`],
+      ["90 dakika kilometre taşı", (traits.archetypeMilestones || []).includes("captain-90") ? "Tamamlandı" : "Kilitli"],
+      ["İlk gol / asist kilometre taşı", (traits.archetypeMilestones || []).includes("captain-impact") ? "Tamamlandı" : "Kilitli"]
+    ] : []),
     ["Rotasyon rolü", traits.starterStatus],
     ["Oyuncu statüsü", traits.foreignStatus],
     ["Krampon sponsoru", traits.bootSponsor || "Henüz yok"],
@@ -1809,7 +1938,7 @@ function renderStoryProfile() {
     ["Beslenme disiplini", traits.nutrition],
     ["Kariyer sonrası", traits.retirementPlan || (traits.returnToRoots ? "Mahalleye dönüş" : "Henüz planlanmadı")]
   ];
-  return `<div class="panel story-profile"><div class="panel-heading"><h2>Kariyer özellikleri</h2><span>SEÇİMLERİNİN ETKİSİ</span></div><div class="story-profile-grid">${details.map(([label, value]) => `<div><small>${escapeHtml(label)}</small><strong>${escapeHtml(value)}</strong></div>`).join("")}</div></div>`;
+  return `<div class="panel story-profile"><div class="panel-heading"><h2>Kariyer dosyası · ${escapeHtml(archetype.name)}</h2><span>SEÇİMLERİNİN ETKİSİ</span></div><p class="subtle">${escapeHtml(archetype.story)} ${state.start === "broken-captain" ? "Hedef: 90 dakikayı ve ritmi geri kazanıp potansiyel kilidini adım adım açmak." : ""}</p><div class="story-profile-grid">${details.map(([label, value]) => `<div><small>${escapeHtml(label)}</small><strong>${escapeHtml(value)}</strong></div>`).join("")}</div></div>`;
 }
 function renderDashboard() {
   const opponent = nextOpponent();
@@ -1825,9 +1954,11 @@ function renderDashboard() {
         : { icon: "◎", title: "Tribün akışı", text: "Maç performansın ve kariyer haberlerin burada görünür." };
   const phonePage = state.transferOffer ? "league" : "media";
   const debut = state.matches === 0
-    ? state.start === "lower-league-warrior"
-      ? `<p>${escapeHtml(state.player.name)}, ${escapeHtml(teamLabel(currentClub()))} formasıyla 17 yaşında Alt Lig Savaşçısı olarak profesyonel mücadelesine başlıyor.</p>`
-      : `<p>${escapeHtml(state.player.name)}, ${escapeHtml(teamLabel(currentClub()))} altyapısında teknik heyetin dikkatini çeken wonderkid olarak A takıma çağrıldı ve profesyonel kariyerine hazır.</p>`
+    ? state.start === "broken-captain"
+      ? `<p>${escapeHtml(state.player.name)}, ${escapeHtml(teamLabel(currentClub()))} formasıyla 14 aylık tedaviden dönen eski genç milli kaptan olarak kontrollü bir geri dönüşe başlıyor.</p>`
+      : state.start === "lower-league-warrior"
+        ? `<p>${escapeHtml(state.player.name)}, ${escapeHtml(teamLabel(currentClub()))} formasıyla 17 yaşında Çamurdan Çıkan İnatçı olarak profesyonel mücadelesine başlıyor.</p>`
+        : `<p>${escapeHtml(state.player.name)}, ${escapeHtml(teamLabel(currentClub()))} altyapısının altın çocuğu olarak yüksek beklenti ve teknik heyet kredisiyle A takıma çağrıldı.</p>`
     : `<p>${escapeHtml(state.player.name)}, bu hafta sahada yeni bir hikâye yazmaya hazır mısın?</p>`;
   return `<section class="page">
     ${injuryAlert}
@@ -1917,7 +2048,7 @@ function renderWeek() {
   const trainingStreak = state.trainingStreak;
   return `<section class="page">${heading("week")}${renderStoryEvent()}
     ${state.injury ? `<div class="injury-alert"><strong>Revir · ${escapeHtml(state.injury.name)}:</strong> ${state.injury.weeks} hafta kaldı. Kulüp doktoruyla dinlenerek iyileşebilir veya özel fizyoterapistle süreci hızlandırabilirsin.<div class="action-row"><button class="button button-secondary" id="private-physio" ${state.money < 600 ? "disabled" : ""}>Özel fizyoterapist · ₺600</button><button class="button button-quiet" id="early-return">Erken dön · küçük kronikleşme riski</button><span>Mevcut bakiye: ${moneyText(state.money)}</span></div></div>` : ""}
-    <div class="panel weekly-balance"><div class="panel-heading"><h2>Bu haftaki odağın: yük, toparlanma veya sosyal hayat</h2><span>FİZİKSEL DURUM</span></div><div class="planning-stats"><span>Stamina <strong>%${Math.round(state.stats.energy)}</strong></span><span>Fiziksel direnç <strong>%${Math.round(state.stats.resilience)}</strong></span><span>Üst üste antrenman <strong>${trainingStreak} hafta</strong></span><span>Antrenmanı seçersen sakatlık ihtimali <strong>${trainingRisk}</strong></span></div><p class="subtle">Yoğun antrenman yeteneği artırır ama stamina/direnci düşürür; seri uzadıkça sakatlık riski katlanır. Dinlenme yükü sıfırlar. Sosyal hayat antrenman yükü kaynaklı riski taşımaz, fakat art arda gece hayatı maç formunu düşürür.</p></div>
+    <div class="panel weekly-balance"><div class="panel-heading"><h2>Bu haftaki odağın: yük, toparlanma veya sosyal hayat</h2><span>FİZİKSEL DURUM</span></div><div class="planning-stats"><span>Stamina <strong>%${Math.round(state.stats.energy)}</strong></span><span>Fiziksel direnç <strong>%${Math.round(state.stats.resilience)}</strong></span><span>Üst üste antrenman <strong>${trainingStreak} hafta</strong></span><span>Antrenmanı seçersen sakatlık ihtimali <strong>${trainingRisk}</strong></span></div><p class="subtle">${state.start === "broken-captain" ? `Kulüp doktorunun yük sınırı: yorgunluk ${state.storyTraits.workloadLimit} · mevcut ${Math.round(state.stats.fatigue)}. Yoğun çalışma nüks riskini artırır; dinlenme ve kontrollü dönüş güvenli ilerleme sağlar.` : state.start === "lower-league-warrior" ? "Savaşçı ruhun yoğun fikstüre daha dayanıklı; yine de dinlenme formunu ve maç sonu direncini korur." : "Yoğun antrenman yeteneği artırır ama stamina/direnci düşürür; seri uzadıkça sakatlık riski katlanır. Dinlenme yükü sıfırlar. Sosyal hayat antrenman yükü kaynaklı riski taşımaz, fakat art arda gece hayatı maç formunu düşürür."}</p></div>
     <div class="two-column week-layout">    <div><div class="action-row week-action-row">${state.matchPlayed ? `<span class="subtle">Bu haftanın maçı tamamlandı. Yeni haftaya maç merkezinden geçebilirsin.</span>` : `<button class="button button-primary" id="continue-week">${state.selectedPlan && !state.planSkipped ? "Planı uygula ve maça geç" : "Dinlenerek maça geç"} <span>→</span></button>`}<button class="button button-quiet" data-page="match">Maç merkezini aç</button></div><div class="activity-grid">${plans.map(plan => { const activity = localizedPlan(plan); const injuryTag = plan.injury ? `<span class="effect-tag bad">Sakatlık ihtimali ≈ %${(getTrainingInjuryChance(plan.id) * 100).toFixed(1)}</span>` : "";     const socialTag = ["social", "cafe", "friends"].includes(plan.id) ? `<span class="effect-tag ${state.socialStreak ? "bad" : ""}">${state.socialStreak ? `Maç formu −${Math.min(8, state.socialStreak * 2)} · seri ${state.socialStreak + 1}` : "Sosyal odak · fiziksel yük düşük"} · antrenman yük riski yok</span>` : ""; return `<button class="activity-card ${state.selectedPlan === plan.id ? "selected" : ""}" data-plan="${plan.id}" ${state.matchPlayed || state.planSkipped ? "disabled" : ""}><span class="activity-icon">${activity.icon}</span><h3>${escapeHtml(activity.name)}</h3><p>${escapeHtml(activity.desc)}</p><div class="effect-tags">${activity.effects.map(effect => `<span class="effect-tag ${/risk|sakatlık|−| düşer|yorgunluk \+/i.test(effect) ? "bad" : (/[+₺]/.test(effect) ? "good" : "")}">${escapeHtml(effect)}</span>`).join("")}${injuryTag}${socialTag}</div></button>`; }).join("")}</div></div>
       <aside class="week-aside"><div class="panel"><div class="panel-heading"><h2>Haftanın akışı</h2><span>PROGRAM</span></div><div class="calendar-week">${String(state.leagueKind ? currentRound() : state.week).padStart(2, "0")} <small>/ ${state.leagueKind ? totalLeagueRounds() : 38}</small></div>
         <div class="schedule-list"><strong>Hafta içi</strong><span>Planın ve antrenman</span></div><div class="schedule-list"><strong>Hafta sonu</strong><span>${escapeHtml(teamLabel(currentClub()))} - ${escapeHtml(teamLabel(nextOpponent()))}</span></div><div class="schedule-list"><strong>Toparlanma</strong><span>Maç sonrası otomatik</span></div>
@@ -1989,13 +2120,17 @@ const FEATURED_BOOT_COLORWAYS = {
   "boot-adidas-predator": { upper: "#8a2e45", panel: "#272932", accent: "#d7b55d", sole: "#eee7d2" },
   "boot-gold": { upper: "#d4ad4e", panel: "#9b7130", accent: "#fff0a3", sole: "#222b35" }
 };
+const BOOT_ILLUSTRATION_CACHE = new Map();
 function bootIllustration(item) {
+  if (!item) item = {};
   const key = String(item.id || "boot").replace(/[^a-z0-9-]/gi, "");
+  const cacheKey = `${item.id || "boot"}|${item.color || item.name || ""}|${item.tier || 1}`;
+  if (BOOT_ILLUSTRATION_CACHE.has(cacheKey)) return BOOT_ILLUSTRATION_CACHE.get(cacheKey);
   const serialMatch = key.match(/(\d+)$/);
   const serialNumber = serialMatch ? Number(serialMatch[1]) : 0;
   const serial = serialNumber ? String(serialNumber).padStart(3, "0") : "";
   const colorName = item.color || COLOR_LABELS.find(color => item.name.includes(color)) || "Mavi";
-  const paint = FEATURED_BOOT_COLORWAYS[item.id] || BOOT_COLORWAYS[colorName];
+  const paint = FEATURED_BOOT_COLORWAYS[item.id] || BOOT_COLORWAYS[colorName] || BOOT_COLORWAYS["Mavi"];
   const patternIndex = serialNumber
     ? (serialNumber - 1) % 4
     : Array.from(key).reduce((total, char) => total + char.charCodeAt(0), 0) % 4;
@@ -2006,7 +2141,7 @@ function bootIllustration(item) {
     `<path d="M65 76 81 72l-6 15 21-4-7 17 22-7" fill="none" stroke="${paint.accent}" stroke-width="4" stroke-linejoin="round"/>`
   ];
   const soleColor = Number(item.tier) >= 3 ? paint.accent : paint.sole;
-  return `<svg class="item-art-svg boot-art" viewBox="0 0 260 155" aria-hidden="true">
+  const illustration = `<svg class="item-art-svg boot-art" viewBox="0 0 260 155" aria-hidden="true">
     <defs>
       <linearGradient id="upper-${key}" x1="0" x2="1" y1="0" y2="1"><stop stop-color="${paint.upper}"/><stop offset="1" stop-color="${paint.panel}"/></linearGradient>
       <linearGradient id="sole-${key}" x1="0" x2="0" y1="0" y2="1"><stop stop-color="${soleColor}"/><stop offset="1" stop-color="${paint.panel}"/></linearGradient>
@@ -2024,6 +2159,8 @@ function bootIllustration(item) {
     <path d="M47 100c14 2 27 0 38-5m-44 12c46 7 85 6 121 1" fill="none" stroke="#f4f3e8" stroke-width="1.5" stroke-dasharray="2 4" opacity=".72"/>
     <path d="m31 101 7 1m182 1 7 2" stroke="#fff4d5" stroke-width="4" stroke-linecap="round"/>
   </svg>`;
+  BOOT_ILLUSTRATION_CACHE.set(cacheKey, illustration);
+  return illustration;
 }
 function itemVisual(item) {
   const kind = item && item.kind ? item.kind : "fallback";
@@ -2175,7 +2312,8 @@ function renderShop() {
 function getItem(id) { return CATALOG.find(item => item.id === id); }
 function applyProductEffects(effects) {
   for (const [key, value] of Object.entries(effects || {})) {
-    if (Object.prototype.hasOwnProperty.call(state.stats, key)) state.stats[key] = clamp(state.stats[key] + value);
+    if (key === "skill") applySkillGain(value);
+    else if (Object.prototype.hasOwnProperty.call(state.stats, key)) state.stats[key] = clamp(state.stats[key] + value);
     else if (key === "mediaFollowers") state.mediaFollowers += value;
     else if (key === "fanLove" || key === "coachTrust" || key === "presidentOpinion") state[key] = clamp(state[key] + value);
     else if (key === "communityTies" || key === "styleFollowing") state.storyTraits[key] = clamp(state.storyTraits[key] + value);
@@ -2239,10 +2377,11 @@ function renderLife() {
 }
 function renderMedia() {
   if (!state.pro && !state.professionalAcademy) return `<section class="page">${heading("media")}<div class="locked-media"><div class="lock-icon">🔒</div><strong>Profesyonel lige yükselince açılır</strong><p>Mahalle liglerinde özel gazete manşeti ve magazin akışı yok. Önce performansınla profesyonel sözleşmeyi kazan.<br>Şu anki gelişimin: Yetenek ${Math.round(state.stats.skill)} · Şöhret ${Math.round(state.stats.fame)}</p></div></section>`;
-  const news = state.recentNews.length ? state.recentNews : [{ title: "Yeni yüz, yeni hikâye", text: `${state.player.name}, ${teamLabel(currentClub())} formasıyla dikkatleri üzerine çekiyor.` }];
+  const news = state.newsArchive.length ? state.newsArchive.slice(0, 20) :
+    state.recentNews.length ? state.recentNews : [{ title: "Yeni yüz, yeni hikâye", text: `${state.player.name}, ${teamLabel(currentClub())} formasıyla dikkatleri üzerine çekiyor.`, category: "Kulüp Gündemi", week: state.week }];
   const comments = state.recentComments.length ? state.recentComments : ["Bu çocuğun ayağına top yakışıyor!", "Saha içindeki emeği görünüyor. Devam!"];
   return `<section class="page">${heading("media")}<div class="media-hero"><div><div class="media-handle">@tribun_sesi</div><p>Yerel sporun nabzı · ${escapeHtml(teamLabel(currentClub()))}</p></div><div class="media-stats"><div><strong>${state.mediaFollowers.toLocaleString("tr-TR")}</strong><small>TAKİPÇİ</small></div><div><strong>${Math.round(state.stats.fame)}</strong><small>ŞÖHRET</small></div><div><strong>${Math.round(state.fanLove)}%</strong><small>TARAFTAR SEVGİSİ</small></div></div></div>
-    <div class="two-column" style="margin-top:13px"><div><div class="panel-heading"><h2>Gazete & magazin</h2><span>BU HAFTA</span></div><div class="news-list">${news.map(item => `<article class="news-card"><div class="news-source">@TRIBUN_SESI · HAFTA ${state.week}</div><h3>${escapeHtml(item.title)}</h3><p>${escapeHtml(item.text)}</p></article>`).join("")}</div></div>
+    <div class="two-column" style="margin-top:13px"><div><div class="panel-heading"><h2>Gündem arşivi</h2><span>${news.length} / ${state.newsArchive.length || state.recentNews.length} HABER</span></div><div class="news-list">${news.map(item => `<article class="news-card"><div class="news-source">@TRIBUN_SESI · ${escapeHtml(item.category || "Gündem")} · ${item.season ? `${item.season}. sezon · ` : ""}HAFTA ${item.week || state.week}</div><h3>${escapeHtml(item.title)}</h3><p>${escapeHtml(item.text)}</p></article>`).join("")}</div></div>
     <div><div class="panel-heading"><h2>Taraftar yorumları</h2><span>SOSYAL AKIŞ</span></div><div class="feed-list">${comments.map((comment, index) => `<div class="comment-card"><strong>${index % 2 ? "@sahadanbiri" : "@tribun_genci"}</strong><p>${escapeHtml(comment)}</p></div>`).join("")}
     <button class="button button-secondary" id="make-post" style="margin-top:12px">Paylaşım yap · ₺50</button></div></div></section>`;
 }
@@ -2314,6 +2453,7 @@ function initStartDialog() {
   const updateWonderkidStart = () => {
     const start = document.querySelector('#start-form [name="start"]:checked').value;
     const isLowerLeagueWarrior = start === "lower-league-warrior";
+    const archetype = CAREER_ARCHETYPES[start] || CAREER_ARCHETYPES.wonderkid;
     const previousClub = club.value;
     if (isLowerLeagueWarrior) {
       if (!wasLowerLeagueWarrior) {
@@ -2335,27 +2475,39 @@ function initStartDialog() {
     clubGroupField.hidden = !isLowerLeagueWarrior;
 
     const country = clubCountry.value;
-    if (!isLowerLeagueWarrior && country === "Türkiye" && leagueLevel.value === "2") {
+    if (start === "wonderkid" && country === "Türkiye" && leagueLevel.value === "2") {
       leagueLevel.value = "4";
     }
     const tier = Number(leagueLevel.value);
     const data = CLUB_LEAGUE_DATA[country];
     const division = data?.divisions.find(item => item.tier === tier);
     const thirdTier = data?.divisions.find(item => item.tier === 2);
-    thirdTierOption.textContent = isLowerLeagueWarrior || country === "Türkiye"
+    const topTier = data?.divisions.find(item => item.tier === 4);
+    const secondTier = data?.divisions.find(item => item.tier === 3);
+    const topTierOption = leagueLevel.querySelector('option[value="4"]');
+    const secondTierOption = leagueLevel.querySelector('option[value="3"]');
+    topTierOption.textContent = country === "Türkiye"
+      ? "Trendyol Süper Lig / Üst Lig"
+      : `${topTier?.name || "Ana Lig"} / Üst Lig`;
+    secondTierOption.textContent = country === "Türkiye"
+      ? "Trendyol 1. Lig / İkinci Kademe"
+      : `${secondTier?.name || "Bir Alt Lig"} / İkinci Kademe`;
+    const hasTffGroup = isLowerLeagueWarrior || country === "Türkiye" && tier === 2;
+    thirdTierOption.textContent = hasTffGroup || country === "Türkiye"
       ? "TFF 2. Lig / Üçüncü Kademe"
       : `${thirdTier?.name || "Üçüncü Lig"} / Üçüncü Kademe`;
-    thirdTierOption.hidden = country === "Türkiye" && !isLowerLeagueWarrior;
-    thirdTierOption.disabled = country === "Türkiye" && !isLowerLeagueWarrior;
+    thirdTierOption.hidden = country === "Türkiye" && !isLowerLeagueWarrior && start !== "broken-captain";
+    thirdTierOption.disabled = country === "Türkiye" && !isLowerLeagueWarrior && start !== "broken-captain";
     const groups = division?.groups || [];
     const previousGroup = clubGroup.value;
-    if (isLowerLeagueWarrior) {
+    if (hasTffGroup) {
       clubGroup.innerHTML = groups.map(group =>
         `<option value="${escapeHtml(group.name)}">${escapeHtml(group.name)}</option>`
       ).join("");
       if (groups.some(group => group.name === previousGroup)) clubGroup.value = previousGroup;
     }
-    const selectedGroup = isLowerLeagueWarrior ? groups.find(group => group.name === clubGroup.value) : null;
+    clubGroupField.hidden = !hasTffGroup;
+    const selectedGroup = hasTffGroup ? groups.find(group => group.name === clubGroup.value) : null;
     const teams = selectedGroup
       ? selectedGroup.teams.map(([name, city]) => ({ name, city, group: selectedGroup.name }))
       : division ? clubsInDivision(division) : [];
@@ -2371,9 +2523,14 @@ function initStartDialog() {
     else if (!isLowerLeagueWarrior && country === "Türkiye" && tier === 4 &&
       teams.some(team => team.name === "Galatasaray")) club.value = "Galatasaray";
     const selected = club.value ? CLUB_DETAILS_BY_NAME[club.value] : null;
+    const previewDetails = start === "broken-captain"
+      ? "64 OVR · sakatlık öncesi 76 · kilitli potansiyel 88–92 · kontrollü dönüş"
+      : start === "lower-league-warrior"
+        ? "OVR: 61–65 · gizli potansiyel · yüksek hırs ve fiziksel direnç"
+        : "OVR: 63–69 · potansiyel: 84–90 · hızlı teknik gelişim";
     if (preview) preview.innerHTML = selected
-      ? `<strong>${escapeHtml(teamLabel(selected.name))} · ${escapeHtml(division.name)}${selected.group ? ` · ${escapeHtml(selected.group)}` : ""}</strong><span>${escapeHtml(selected.country)} · 17 yaş · ${isLowerLeagueWarrior ? "Alt Lig Savaşçısı" : "Altyapıdan yeni çıkan wonderkid"}</span><small>OVR: ${isLowerLeagueWarrior ? "61–65" : "63–69"} · ${isLowerLeagueWarrior ? "Potansiyel var, hırslı" : "Potansiyel: 84–90"} · Başlangıç rolü: yedek / rotasyon</small>`
-      : `<strong>${isLowerLeagueWarrior ? "TFF 2. Lig'e hazır Alt Lig Savaşçısı" : "Profesyonele hazır wonderkid"}</strong><span>Ülke ve lig seviyesine göre kulüp seçilir.</span>`;
+      ? `<strong>${escapeHtml(teamLabel(selected.name))} · ${escapeHtml(division.name)}${selected.group ? ` · ${escapeHtml(selected.group)}` : ""}</strong><span>${escapeHtml(selected.country)} · 17 yaş · ${escapeHtml(archetype.name)}</span><small>${escapeHtml(previewDetails)} · Başlangıç rolü: yedek / rotasyon</small>`
+      : `<strong>${escapeHtml(archetype.name)}</strong><span>Ülke ve lig seviyesine göre kulüp seçilir.</span><small>${escapeHtml(archetype.traits)}</small>`;
   };
   document.querySelectorAll('#start-form [name="start"]').forEach(input =>
     input.addEventListener("change", updateWonderkidStart)
@@ -2487,12 +2644,15 @@ function initStartDialog() {
     const shirtNumber = Number(form.get("shirtNumber"));
     const details = CLUB_DETAILS_BY_NAME[selectedClub];
     if (!name) { toast("Oyuncu adını gir."); return; }
-    const validStart = start === "wonderkid" || start === "lower-league-warrior";
+    const validStart = Object.prototype.hasOwnProperty.call(CAREER_ARCHETYPES, start);
+    const isTffGroup = tier === 2 && selectedClubCountry === "Türkiye";
     const validTier = start === "lower-league-warrior"
       ? tier === 2 && selectedClubCountry === "Türkiye" && details?.group === selectedGroup
-      : ((tier === 2 && selectedClubCountry !== "Türkiye") || tier === 3 || tier === 4) && !details?.group;
+      : ((tier === 2 && selectedClubCountry !== "Türkiye") || tier === 3 || tier === 4 ||
+        start === "broken-captain" && isTffGroup && details?.group === selectedGroup) &&
+        (isTffGroup ? details?.group === selectedGroup : !details?.group);
     const division = CLUB_LEAGUE_DATA[selectedClubCountry]?.divisions.find(item => item.tier === tier);
-    const clubExistsInGroup = start !== "lower-league-warrior" ||
+    const clubExistsInGroup = !isTffGroup ||
       division?.groups.find(group => group.name === selectedGroup)?.teams.some(([team]) => team === selectedClub);
     if (!validStart || !validTier || !clubExistsInGroup || !details ||
         details.country !== selectedClubCountry || details.tier !== tier) {
@@ -2520,27 +2680,66 @@ function initStartDialog() {
     state.pro = true;
     state.firstTeam = true;
     state.leagueCountry = selectedClubCountry;
-    state.leagueGroup = start === "lower-league-warrior" ? selectedGroup : null;
+    state.leagueGroup = isTffGroup ? selectedGroup : null;
     state.proTier = tier;
     state.proMatches = 0;
     state.club = selectedClub;
     state.rival = "";
-    state.coachTrust = 65;
-    state.fanLove = 55;
+    state.coachTrust = start === "wonderkid" ? 76 : start === "broken-captain" ? 52 : 65;
+    state.fanLove = start === "broken-captain" ? 42 : start === "wonderkid" ? 61 : 55;
     state.presidentOpinion = 55;
     state.mentality = "balanced";
-    state.storyTraits = { ...state.storyTraits, shirtNumber, starterStatus: "Yedek / rotasyon", foreignStatus: "Yerli statüsü", potential: randomInt(84, 90) };
+    const potential = start === "broken-captain" ? randomInt(88, 92) : randomInt(84, 90);
+    state.storyTraits = {
+      ...state.storyTraits,
+      archetype: start,
+      shirtNumber,
+      starterStatus: "Yedek / rotasyon",
+      foreignStatus: "Yerli statüsü",
+      potential,
+      potentialCap: start === "broken-captain" ? 76 : start === "lower-league-warrior" ? 70 : potential,
+      potentialRange: start === "broken-captain" ? "88–92" : "84–90",
+      archetypeMilestones: [],
+      gameVision: start === "broken-captain" ? 90 : start === "wonderkid" ? 82 : 58,
+      composure: start === "broken-captain" ? 88 : start === "wonderkid" ? 76 : 62,
+      passIQ: start === "broken-captain" ? 88 : start === "wonderkid" ? 82 : 60,
+      setPieceIQ: start === "broken-captain" ? 84 : 60,
+      workloadLimit: start === "broken-captain" ? 58 : start === "lower-league-warrior" ? 90 : 78,
+      injuryHistory: start === "broken-captain" ? "16 yaşında kupa yarı finali, 88. dakika, ceza sahası girişi · sert müdahalede ACL ve menisküs yırtığı · 14 ay tedavi" : "",
+      recoveryPhase: start === "broken-captain" ? "Kademeli dönüş · 90 dakika hedefi" : "",
+      preInjuryCeiling: start === "broken-captain" ? 76 : null,
+      injuryRisk: start === "broken-captain",
+      injuryConfidence: start === "broken-captain" ? -2 : 0
+    };
     state.contract = { salary: tier >= 4 ? 4500 : 2400, goalBonus: tier >= 4 ? 500 : 300, releaseClause: 0, negotiations: 0, lastNegotiationWeek: 0, starterGuaranteed: false };
-    state.stats.skill = start === "lower-league-warrior" ? randomInt(61, 65) : randomInt(63, 69);
+    state.stats.skill = start === "broken-captain" ? 64 :
+      start === "lower-league-warrior" ? randomInt(61, 65) : randomInt(63, 69);
+    if (start === "broken-captain") {
+      state.stats.speed = 70;
+      state.stats.energy = 66;
+      state.stats.resilience = 68;
+      state.stats.fatigue = 34;
+      state.stats.mental = 76;
+      state.stats.morale = 48;
+      state.stats.form = 60;
+    } else if (start === "lower-league-warrior") {
+      state.stats.energy = 86;
+      state.stats.resilience = 84;
+      state.stats.fatigue = 14;
+    } else {
+      state.stats.energy = 78;
+      state.stats.resilience = 72;
+      state.stats.fatigue = 20;
+    }
     state.stats.chem = 58;
     state.stats.fame = 18;
-    state.stats.mental = 74;
-    state.stats.speed = randomInt(60, 72);
-    state.stats.energy = 92;
-    state.stats.fatigue = 8;
+    state.stats.mental = start === "broken-captain" ? 76 : 74;
+    state.stats.speed = start === "broken-captain" ? 70 : randomInt(60, 72);
+    state.stats.energy = start === "broken-captain" ? 66 : start === "lower-league-warrior" ? 86 : 92;
+    state.stats.fatigue = start === "broken-captain" ? 34 : start === "lower-league-warrior" ? 14 : 8;
     state.stats.streetRating = 12;
-    state.stats.resilience = 78;
-    state.stats.form = 70;
+    state.stats.resilience = start === "broken-captain" ? 68 : start === "lower-league-warrior" ? 84 : 78;
+    state.stats.form = start === "broken-captain" ? 60 : 70;
     state.marketValue = Math.round(2500000 + state.stats.skill * 180000 + state.stats.fame * 90000);
     state.money = tier >= 4 ? 6000 : 3500;
     state.season = 1;
@@ -2551,7 +2750,7 @@ function initStartDialog() {
     maybeAgentOffer();
     dialog.close();
     render();
-    const careerType = start === "lower-league-warrior" ? "Alt Lig Savaşçısı" : "profesyonel wonderkid";
+    const careerType = CAREER_ARCHETYPES[start].name;
     toast(`${teamLabel(state.club)} ile ${careerType} kariyerin başladı!`);
   });
 }
@@ -2574,6 +2773,9 @@ function queueEvent(type) {
   }
 }
 function storyRequirementMet(requirement) {
+  if (requirement === "broken-captain") return state.start === "broken-captain";
+  if (requirement === "wonderkid") return state.start === "wonderkid";
+  if (requirement === "lower-league-warrior") return state.start === "lower-league-warrior";
   if (requirement === "pro") return state.pro || state.professionalAcademy;
   if (requirement === "academy") return ["regional", "u19", "international"].includes(state.careerStage);
   if (requirement === "captain") return state.captain;
@@ -2598,7 +2800,8 @@ function resolveStoryChoice(index) {
   const statKeys = ["skill", "fatigue", "morale", "stress", "fame", "family", "chem", "energy", "mental", "speed", "streetRating", "resilience", "form"];
   const careerKeys = ["coachTrust", "presidentOpinion", "fanLove", "mediaFollowers", "yellowCards"];
   Object.entries(choice.changes || {}).forEach(([key, amount]) => {
-    if (statKeys.includes(key)) state.stats[key] = clamp(state.stats[key] + amount);
+    if (key === "skill") applySkillGain(amount);
+    else if (statKeys.includes(key)) state.stats[key] = clamp(state.stats[key] + amount);
     else if (key === "money") state.money = Math.max(0, state.money + amount);
     else if (careerKeys.includes(key)) state[key] = key === "mediaFollowers" || key === "yellowCards"
       ? Math.max(0, state[key] + amount)
@@ -2608,7 +2811,8 @@ function resolveStoryChoice(index) {
     weakFoot: [0, 5], refereeRespect: [-5, 5], divingSkill: [0, 5], tacticalFit: [-5, 5],
     setPieceSkill: [0, 5], facilityLevel: [1, 5], leadership: [0, 5], contractAwareness: [-3, 5],
     injuryConfidence: [-5, 5], nutrition: [-5, 5], financialLiteracy: [-5, 5], friendBond: [0, 100],
-    styleFollowing: [0, 5], ownGoalRecovery: [-5, 5], communityTies: [0, 5], coldReadiness: [0, 5]
+    styleFollowing: [0, 5], ownGoalRecovery: [-5, 5], communityTies: [0, 5], coldReadiness: [0, 5],
+    workloadLimit: [0, 100]
   };
   Object.entries(choice.traits || {}).forEach(([key, value]) => {
     if (typeof value === "number") {
@@ -2640,7 +2844,9 @@ function applyPlan(id) {
   state.trainingStreak = ["training", "skills"].includes(id) ? state.trainingStreak + 1 : 0;
   const socialFocus = ["social", "cafe", "friends"].includes(id);
   state.socialStreak = socialFocus ? state.socialStreak + 1 : 0;
-  state.stats.skill = clamp(state.stats.skill + scaledSkillGain(plan.skill + (["academy", "pro-academy"].includes(state.start) && id === "training" ? 1 : 0)));
+  const trainingBonus = state.start === "wonderkid" && ["training", "skills"].includes(id) ? 1.2 : 1;
+  const basePlanSkill = plan.skill + (["academy", "pro-academy"].includes(state.start) && id === "training" ? 1 : 0);
+  applySkillGain(basePlanSkill, trainingBonus);
   state.stats.fatigue = clamp(state.stats.fatigue + plan.fatigue);
   state.stats.morale = clamp(state.stats.morale + plan.morale);
   state.stats.stress = clamp(state.stats.stress + plan.stress);
@@ -2693,6 +2899,10 @@ function applyPlan(id) {
   else if (COOLDOWN_ACTIVITIES.has(id)) state.eventCooldown = randomInt(3, 5);
   const injuryChance = getTrainingInjuryChance(id, false);
   if (injuryChance && !state.injury && Math.random() < injuryChance) applyInjury();
+  if (state.start === "broken-captain" && ["training", "skills"].includes(id) &&
+      (state.stats.fatigue >= state.storyTraits.workloadLimit || state.stats.energy < 45)) {
+    toast("Kulüp doktoru uyarıyor: yorgunluk yük sınırına yaklaştı. Bu hafta toparlanma öncelikli olmalı.");
+  }
   if (id === "balanced" && state.stats.fatigue > 70 && previousFatigue < 70) state.stats.fatigue = clamp(state.stats.fatigue + 3);
   state.lastPlan = id;
   state.selectedPlan = null;
@@ -2701,6 +2911,7 @@ function applyPlan(id) {
   state.matchPlayed = false;
   state.match = null;
   state.page = "match";
+  generateBulletin(null, null);
   render();
 }
 function skipPlan() {
@@ -2717,6 +2928,7 @@ function skipPlan() {
   state.trainingStreak = 0;
   state.socialStreak = 0;
   state.page = "match";
+  generateBulletin(null, null);
   render();
   toast("Bu hafta aktivite yapmadan dinlendin; maç öncesi yorgunluğun azaldı.");
 }
@@ -3020,7 +3232,7 @@ function resolveNationalInvite(accept) {
   state.nationalCaps += 3;
   state.nationalTournaments++;
   state.stats.fame = clamp(state.stats.fame + (wins >= 2 ? 7 : 3));
-  state.stats.skill = clamp(state.stats.skill + (wins >= 2 ? 2 : 1));
+  applySkillGain(wins >= 2 ? 2 : 1);
   state.stats.mental = clamp(state.stats.mental + 4);
   state.stats.morale = clamp(state.stats.morale + 5);
   addNews(wins >= 2 ? "Milli takımla kupa sevinci" : "Milli takımda değerli tecrübe", `${invite.team} formasıyla üç maçta ${wins} galibiyet aldın. Milli maç sayın ${state.nationalCaps} oldu.`);
@@ -3264,7 +3476,6 @@ function resolveHighlight(index) {
   const boot = state.equipped.boot ? getItem(state.equipped.boot) : null;
   const skillBonus = state.stats.skill / 100;
   let successChance = 0.48 + skillBonus * 0.28 + state.stats.morale / 550 - state.stats.fatigue / 300;
-  const positionRole = POSITION_ROLES[state.position] || "Orta saha";
   if (DEFENSIVE_POSITIONS.has(state.position)) {
     if (["finish", "dribble", "power", "panenka"].includes(choice.effect)) successChance -= 0.22;
     if (["block", "tackle", "save", "sweep", "hold", "pass"].includes(choice.effect)) successChance += 0.04;
@@ -3309,6 +3520,22 @@ function resolveHighlight(index) {
   if (match.highlight.id && match.highlight.id.includes("penalty")) successChance += state.storyTraits.divingSkill * 0.012;
   successChance += state.storyTraits.refereeRespect * 0.004;
   if (state.storyTraits.tacticalFit > 0) successChance += state.storyTraits.tacticalFit * 0.004;
+  if (state.start === "broken-captain") {
+    if (choice.effect === "pass") successChance += (state.storyTraits.gameVision + state.storyTraits.passIQ) / 4000;
+    if (["finish", "hold"].includes(choice.effect)) successChance += state.storyTraits.composure / 2500;
+    if (match.highlight.id && match.highlight.id.includes("free-kick")) {
+      successChance += state.storyTraits.setPieceIQ / 2500;
+    }
+  }
+  if (state.start === "lower-league-warrior" && (match.derby || match.scoreFor < match.scoreAgainst) &&
+      ["tackle", "block", "dribble"].includes(choice.effect)) successChance += 0.06;
+  const captainHighTempo = state.start === "broken-captain" &&
+    (match.highlight.minute >= 70 || choice.effect === "tackle");
+  if (captainHighTempo) {
+    successChance += (state.storyTraits.injuryConfidence || 0) * 0.012;
+    if (state.stats.fatigue > state.storyTraits.workloadLimit) successChance -= 0.08;
+    if (state.stats.energy < 45) successChance -= 0.05;
+  }
   if (match.weather && match.weather !== "Açık") successChance -= match.weather === "Kar ve buz" ? 0.04 : 0.025;
   const success = Math.random() < clamp(successChance, 0.12, 0.88);
   const effect = choice.effect;
@@ -3330,6 +3557,10 @@ function resolveHighlight(index) {
     return;
   }
   if (success) {
+    if (captainHighTempo) {
+      state.storyTraits.injuryConfidence = clamp((state.storyTraits.injuryConfidence || 0) + 1, -5, 5);
+      state.stats.mental = clamp(state.stats.mental + 1);
+    }
     const shotEffect = ["power", "panenka", "finish", "dribble"].includes(effect);
     if (shotEffect && Math.random() < criticalScoringChance(effect)) {
       const minute = match.highlight.minute;
@@ -3358,11 +3589,22 @@ function resolveHighlight(index) {
     }
     state.stats.morale = clamp(state.stats.morale + 2);
   } else {
+    if (captainHighTempo) {
+      state.storyTraits.injuryConfidence = clamp((state.storyTraits.injuryConfidence || 0) - 1, -5, 5);
+      state.stats.stress = clamp(state.stats.stress + 1);
+    }
     if (["power", "panenka", "finish"].includes(effect)) {
       const missOutcomes = ["Şut üstten auta gitti", "Stoper son anda araya girdi", "Kaleci topu kontrol etti", "Top direğin yanından çıktı"];
       match.log.unshift({ text: `${match.highlight.minute}′ ${missOutcomes[randomInt(0, missOutcomes.length - 1)]}`, value: "Bir sonraki pozisyon" });
     }
-    else if (effect === "pass") match.log.unshift({ text: `${match.highlight.minute}′ Pas araya girdi`, value: "Hücum sona erdi" });
+    else if (effect === "pass") {
+      if (Math.random() < 0.18) {
+        match.scoreAgainst++;
+        match.log.unshift({ text: `${match.highlight.minute}′ Araya giren pasla rakip kontra golü buldu`, value: "Savunma hatası" });
+      } else {
+        match.log.unshift({ text: `${match.highlight.minute}′ Pas araya girdi`, value: "Hücum sona erdi" });
+      }
+    }
     else if (effect === "hold") match.log.unshift({ text: `${match.highlight.minute}′ Top kaybı`, value: "Rakip baskısı" });
     else if (Math.random() < criticalScoringChance(defensiveEffect)) {
       match.scoreAgainst++;
@@ -3424,6 +3666,50 @@ function createPostMatchPressConference(match, roll = Math.random()) {
     ]
   };
 }
+function updateArchetypeMilestones(match) {
+  const traits = state.storyTraits;
+  const milestones = traits.archetypeMilestones || (traits.archetypeMilestones = []);
+  const unlockPotential = amount => {
+    traits.potentialCap = Math.min(traits.potential || 90, (traits.potentialCap || 0) + amount);
+    traits.recoveryPhase = traits.potentialCap >= traits.potential
+      ? "Dönüş tamamlandı · potansiyel kilidi açıldı"
+      : `Kademeli dönüş · potansiyel tavanı ${traits.potentialCap}`;
+  };
+  if (state.start === "broken-captain") {
+    const playedMinutes = 90 - (Number(match.entryMinute) || 1);
+    if (playedMinutes >= 89 && !milestones.includes("captain-90")) {
+      milestones.push("captain-90");
+      unlockPotential(5);
+      state.stats.morale = clamp(state.stats.morale + 8);
+      state.stats.mental = clamp(state.stats.mental + 3);
+      state.coachTrust = clamp(state.coachTrust + 5);
+      addNews("Kırık Kaptan 90 dakikayı tamamladı", `${state.player.name}, 14 aylık tedavi sürecinin ardından ilk kez tam maç ritmini yakaladı. Sağlık ekibi yükü yine de yakından izleyecek.`, "Kişisel Dosya", "captain-first-90");
+    }
+    if ((match.goals > 0 || match.assists > 0) && !milestones.includes("captain-impact")) {
+      milestones.push("captain-impact");
+      unlockPotential(5);
+      state.stats.morale = clamp(state.stats.morale + 7);
+      traits.injuryConfidence = clamp((traits.injuryConfidence || 0) + 2, -10, 10);
+      state.fanLove = clamp(state.fanLove + 5);
+      addNews("Kırık Kaptan kritik anda sahne aldı", `${state.player.name}, dönüş yolculuğunda ilk gol veya asist katkısını yaptı. Tribündeki şüphe yerini temkinli umuda bırakıyor.`, "Kişisel Dosya", "captain-first-impact");
+    }
+    if (match.rating >= 8.5 && !milestones.includes("captain-breakthrough")) {
+      milestones.push("captain-breakthrough");
+      unlockPotential(6);
+      traits.injuryConfidence = clamp((traits.injuryConfidence || 0) + 2, -10, 10);
+      state.coachTrust = clamp(state.coachTrust + 4);
+      addNews("Kendi hikâyesini yeniden yazıyor", `${state.player.name}, yüksek tempoda gösterdiği soğukkanlı oyunla dönüş sürecinde kritik bir eşiği geçti.`, "Kişisel Dosya", "captain-breakthrough");
+    }
+  } else if (state.start === "lower-league-warrior") {
+    traits.strongPerformances = match.rating >= 7.3 ? (traits.strongPerformances || 0) + 1 : 0;
+    traits.transferReadiness = clamp((Number(traits.transferReadiness) || 0) + (match.rating >= 7.3 ? 1 : -0.5), 0, 10);
+    if (traits.strongPerformances >= 3 && traits.potentialCap < traits.potential) {
+      traits.potentialCap = Math.min(traits.potential, traits.potentialCap + 5);
+      traits.strongPerformances = 0;
+      addNews("Alt ligden üst basamağa göz kırpıyor", `${state.player.name} üst üste iyi performanslarıyla TFF 1. Lig kulüplerinin scout raporlarına girdi.`, "Transfer Kulisi", `warrior-scout-${state.matches}`);
+    }
+  }
+}
 function finishMatch() {
   const match = state.match;
   if (!match || match.phase !== "live") return;
@@ -3462,7 +3748,8 @@ function finishMatch() {
   state.lastResult = `${match.scoreFor}–${match.scoreAgainst} · ${won ? "Galibiyet" : match.scoreFor === match.scoreAgainst ? "Beraberlik" : "Mağlubiyet"}`;
   match.outcome = state.lastResult;
   const derbyBonus = match.derby ? 9 : 0;
-  const fatigueGain = match.derby ? randomInt(12, 18) : randomInt(7, 12);
+  const fatigueGain = Math.round((match.derby ? randomInt(12, 18) : randomInt(7, 12)) *
+    (state.start === "lower-league-warrior" ? 0.78 : 1));
   const tacticalFatigue = match.mentality === "attack" ? 12 : match.mentality === "defend" ? -3 : match.mentality === "controlled" ? -1 : 0;
   state.stats.fatigue = clamp(state.stats.fatigue + fatigueGain + tacticalFatigue + (equippedBoot ? equippedBoot.matchFatigue || 0 : 0));
   state.stats.energy = clamp(state.stats.energy - (match.derby ? 18 : 13));
@@ -3470,12 +3757,17 @@ function finishMatch() {
   const derbyStress = derbyStressLevel(match);
   state.stats.stress = clamp(state.stats.stress + (won ? -Math.round(derbyStress * 0.45) : Math.round(derbyStress * 0.38)));
   const matchSkillGain = (match.rating >= 7.5 ? 1 : 0) + (won ? 0.5 : 0);
-  state.stats.skill = clamp(state.stats.skill + scaledSkillGain(matchSkillGain));
+  applySkillGain(matchSkillGain, state.start === "wonderkid" && match.rating >= 7.5 ? 1.2 : 1);
+  updateArchetypeMilestones(match);
+  if (state.start === "lower-league-warrior" && (match.derby || match.scoreAgainst > match.scoreFor)) {
+    state.stats.morale = clamp(state.stats.morale + 2);
+    state.stats.resilience = clamp(state.stats.resilience + 1);
+  }
   state.stats.mental = clamp(state.stats.mental + (match.rating >= 7.5 ? 1 : match.rating < 5.5 ? -1 : 0));
   state.stats.form = clamp(state.stats.form + (match.rating >= 8 ? 2 : match.rating >= 7 ? 1 : match.rating < 5.5 ? -2 : 0));
   if (state.returnFear) state.returnFear = false;
   applyLeagueFame(match, won);
-  state.fanLove = clamp(state.fanLove + (match.rating >= 8 ? 4 : match.rating < 6 ? -5 : 1));
+  state.fanLove = clamp(state.fanLove + (match.rating >= 8 ? (state.start === "wonderkid" ? 5 : 4) : match.rating < 6 ? (state.start === "wonderkid" ? -8 : -5) : 1));
   state.presidentOpinion = clamp(state.presidentOpinion + (match.rating >= 8 ? 3 : match.rating < 6 ? -3 : won ? 1 : 0));
   if (hasCoachTrustTrack()) {
     const trustChange = (match.rating >= 8 ? 7 : match.rating >= 7 ? 4 : match.rating < 6 ? -6 : -2) + (won ? 2 : match.scoreFor === match.scoreAgainst ? 1 : -2);
@@ -3488,7 +3780,10 @@ function finishMatch() {
   const streetSurfaceRisk = (STREET_SURFACES[state.streetSurface] || STREET_SURFACES.school).injuryMultiplier;
   const bootInjuryModifier = equippedBoot && equippedBoot.injuryReduction ? 1 - equippedBoot.injuryReduction : equippedBoot && match.surface && match.surface.includes("çamur") && equippedBoot.mudSlipRisk ? equippedBoot.mudSlipRisk : 1;
   const resilienceRisk = 1 + Math.max(0, 70 - state.stats.resilience) / 100;
-  const injuryChance = Math.min(0.95, ((state.streetMatchRisk ? 0.01 : 0.001) + stageInjuryRisk + Math.max(0, state.stats.fatigue - 70) * 0.0006) * (match.weather && match.weather !== "Açık" ? 2 : 1) * regionRisk * streetSurfaceRisk * bootInjuryModifier * overtrainingMultiplier() * resilienceRisk * (state.storyTraits.injuryRisk ? 1.5 : 1));
+  const brokenCaptainRisk = state.start === "broken-captain"
+    ? 1.6 + Math.max(0, state.stats.fatigue - state.storyTraits.workloadLimit) / 30 + (state.stats.energy < 40 ? 0.5 : 0)
+    : state.start === "lower-league-warrior" ? 0.88 : 1;
+  const injuryChance = Math.min(0.95, ((state.streetMatchRisk ? 0.01 : 0.001) + stageInjuryRisk + Math.max(0, state.stats.fatigue - 70) * 0.0006) * (match.weather && match.weather !== "Açık" ? 2 : 1) * regionRisk * streetSurfaceRisk * bootInjuryModifier * overtrainingMultiplier() * resilienceRisk * (state.storyTraits.injuryRisk ? 1.5 : 1) * brokenCaptainRisk);
   state.streetMatchRisk = false;
   state.storyTraits.injuryRisk = false;
   if (Math.random() < injuryChance && !state.injury) applyInjury();
@@ -3517,7 +3812,7 @@ function finishMatch() {
   if (state.pro || state.professionalAcademy) {
     generateNews(match, won);
   }
-  state.pendingPressConference = createPostMatchPressConference(match);
+  state.pendingPressConference = state.pendingPressConference || createPostMatchPressConference(match);
   recordLeagueRound(match);
   updatePerkUnlocks();
   addNewsIfPromoted();
@@ -3528,22 +3823,70 @@ function finishMatch() {
   }
   render();
 }
-function addNews(title, text) {
-  state.recentNews.unshift({ title, text });
+function addNews(title, text, category = "Kulüp Gündemi", id = null) {
+  if (!Array.isArray(state.usedNews)) state.usedNews = [];
+  if (!Array.isArray(state.newsArchive)) state.newsArchive = [];
+  const reusableHeadline = id && NEWS_HEADLINES.some(headline => headline.id === id);
+  if (reusableHeadline && state.usedNews.includes(id)) return false;
+  const item = { id, title, text, category, week: state.week, season: state.season };
+  if (reusableHeadline) state.usedNews.push(id);
+  state.newsArchive.unshift(item);
+  state.newsArchive = state.newsArchive.slice(0, 100);
+  state.recentNews.unshift(item);
   state.recentNews = state.recentNews.slice(0, 4);
+  return true;
+}
+function generateBulletin(match, won) {
+  const archetype = state.start;
+  let relevant = NEWS_HEADLINES.filter(item =>
+    (!item.archetype || item.archetype === archetype) &&
+    !state.usedNews.includes(item.id)
+  );
+  if (!relevant.length) {
+    state.usedNews = [];
+    relevant = NEWS_HEADLINES.filter(item => !item.archetype || item.archetype === archetype);
+  }
+  const targetCount = randomInt(2, 4) - (match ? 1 : 0);
+  const chosen = [];
+  const personal = relevant.filter(item => item.archetype === archetype);
+  if (personal.length) chosen.push(personal[randomInt(0, personal.length - 1)]);
+  const remaining = relevant.filter(item => !chosen.includes(item));
+  while (chosen.length < targetCount && remaining.length) {
+    const index = randomInt(0, remaining.length - 1);
+    chosen.push(remaining.splice(index, 1)[0]);
+  }
+  for (const item of chosen) addNews(item.title, item.text, item.category, item.id);
+  if (match) {
+    const performanceTitle = match.rating >= 8.5 ? "Gecenin yıldızı manşetlerde" :
+      match.rating >= 7.5 ? "İstikrarlı performans dikkat çekti" :
+      match.rating < 6 ? "Maç sonu eleştirileri genç oyuncuya yöneldi" :
+      "Teknik heyet gelişim mesajı verdi";
+    const outcomeText = won ? "galibiyetle" : match.scoreFor === match.scoreAgainst ? "beraberlikle" : "mağlubiyetle";
+    const contribution = [match.goals ? `${match.goals} gol` : "", match.assists ? `${match.assists} asist` : ""].filter(Boolean).join(" ve ") || "takım oyunu";
+    addNews(performanceTitle,
+      `${state.player.name}, ${teamLabel(match.opponent)} karşısında ${match.rating.toFixed(1)} reyting aldı. Maç ${outcomeText} sonuçlandı; katkısı: ${contribution}.`,
+      "Maç Sonu", `performance-${state.season}-${state.week}`);
+    if (archetype === "broken-captain" && state.stats.fatigue >= state.storyTraits.workloadLimit) {
+      addNews("Sağlık ekibi yükü yakından izliyor", `${state.player.name} maç yükü sınırına yaklaştı; dönüş sürecinde toparlanma süresi kritik.`, "Sağlık Ekibi", `captain-load-${state.season}-${state.week}`);
+    }
+    if (archetype === "wonderkid" && match.rating < 6) {
+      state.stats.stress = clamp(state.stats.stress + 2);
+    }
+    if (archetype === "lower-league-warrior" && match.rating >= 7.5 && Math.random() < 0.3) {
+      addNews("Üst lig scoutları tribünde", "TFF 1. Lig ve Süper Lig kulüplerinin gözlemcileri alt ligdeki istikrarlı mücadeleyi raporladı.", "Transfer Kulisi", `warrior-transfer-${state.season}-${state.week}`);
+    }
+  }
+  return chosen.length;
 }
 function generateNews(match, won) {
-  const titles = won ? ["Mahalle yıldızı göz kamaştırdı", "Tribünler genç yeteneği konuşuyor", "Kritik maçta sahne onun"] : ["Genç yıldızdan ders çıkarılacak maç", "Tribünlerden destek mesajları", "Gözler gelecek haftaya çevrildi"];
-  addNews(titles[randomInt(0, titles.length - 1)], `${state.player.name}, ${teamLabel(match.opponent)} karşısındaki ${match.rating.toFixed(1)} reytingli performansıyla gündemde. ${match.goals ? `${match.goals} gol` : "Takım oyunu"} ${match.assists ? `ve ${match.assists} asist` : ""}.`);
+  generateBulletin(match, won);
   const comments = match.rating >= 8.5 ? ["GÜNDEMDE: Bu performans unutulmaz!", "Avrupa scoutları tribünde, yıldızımızı izliyor!"] :
     match.rating < 6 ? ["Bugün sahada etkisiz kaldı, daha fazlasını bekliyoruz.", "Bu formayla böyle oynanmaz; toparlanmalı."] :
     match.rating > 7 ? ["Büyük maç oyuncusu olacak gibi!", "Genç yaşına rağmen çok soğukkanlı."] :
     ["Bir sonraki maçta daha iyisi gelir.", "Takımın arkasındayız, çalışmaya devam!"];
   state.recentComments = comments.sort(() => Math.random() - 0.5).slice(0, 2);
-  if (match.rating >= 8.5) addNews("Trend topic: tribünlerin yeni yıldızı", `${state.player.name}, ${match.rating.toFixed(1)} reytingiyle taraftarların gündemine oturdu.`);
-  else if (match.rating < 6) addNews("Taraftarlar daha fazlasını bekliyor", `Sosyal medyada ${state.player.name} için eleştiriler yükseliyor; sonraki maçta yanıt verme fırsatı var.`);
   if (state.stats.fame > 55 && Math.random() < 0.03) {
-    state.recentNews.unshift({ title: "Transfer dedikodusu", text: `Sosyal medyada ${state.player.name} için doğrulanmamış transfer iddiaları dolaşıyor. Kulüpten henüz açıklama yok.` });
+    addNews("Transfer dedikodusu", `Sosyal medyada ${state.player.name} için doğrulanmamış transfer iddiaları dolaşıyor. Kulüpten henüz açıklama yok.`, "Transfer Kulisi", `rumour-${state.season}-${state.week}`);
   }
 }
 function resolvePressConference(index) {
@@ -3616,6 +3959,31 @@ function makeContractDemand(type) {
 }
 function addNewsIfPromoted() { maybePromote(); }
 function checkScoutOffer() {
+  if (state.start === "lower-league-warrior" && state.proTier === 2 &&
+      !state.transferOffer && !state.loan && state.matches >= 4 &&
+      state.storyTraits.transferReadiness >= 3 &&
+      state.stageMatches >= 4 && state.stageRatingTotal / state.stageMatches >= 7 &&
+      Math.random() < Math.min(0.55, 0.12 + state.storyTraits.transferReadiness * 0.04)) {
+    const targetTier = Math.random() < 0.28 + state.storyTraits.transferReadiness * 0.025 ? 4 : 3;
+    const clubs = Object.values(CLUB_DETAILS_BY_NAME).filter(club =>
+      club.country === "Türkiye" && club.tier === targetTier && club.name !== state.club
+    );
+    if (clubs.length) {
+      const target = clubs[randomInt(0, clubs.length - 1)];
+      const targetLeague = CLUB_LEAGUE_DATA.Türkiye.divisions.find(item => item.tier === targetTier);
+      state.transferOffer = {
+        club: target.name,
+        team: target.name,
+        transferType: "domestic",
+        tier: targetTier,
+        group: target.group || null,
+        note: `${targetLeague?.name || "Üst lig"} scout ekibi ${state.player.name} için olumlu rapor verdi. Alt ligdeki istikrarın TFF ${targetTier === 3 ? "1. Lig" : "Süper Lig"} fırsatına dönüştü.`
+      };
+      addNews("Alt ligden üst basamağa transfer teklifi", `${target.name}, ${state.player.name} için resmi ilgi gösterdi. İstikrarlı performansın üst lig kapısını açtı.`, "Transfer Kulisi", `warrior-offer-${state.matches}`);
+      toast(`${target.name} transfer teklifi gönderdi. Lig & Scout ekranında incele.`);
+      return;
+    }
+  }
   if (state.careerStage !== "u19" || state.transferOffer || (!state.professionalAcademy && !state.pro) || state.player.age < 19 || state.stageMatches < 6) return;
   const average = state.stageRatingTotal / state.stageMatches;
   const keyWeek = currentRound();
@@ -3641,6 +4009,27 @@ function decideTransfer(accept) {
     return;
   }
   const offer = state.transferOffer;
+  if (offer.transferType === "domestic") {
+    state.transferOffer = null;
+    state.club = offer.team;
+    state.proTier = offer.tier;
+    state.leagueCountry = "Türkiye";
+    state.leagueGroup = offer.group || null;
+    state.firstTeam = true;
+    state.coachTrust = clamp(state.coachTrust + 4);
+    state.fanLove = clamp(state.fanLove + 3);
+    state.seasonStats = { matches: 0, goals: 0, assists: 0, ratingTotal: 0 };
+    state.stageMatches = 0;
+    state.stageRatingTotal = 0;
+    state.proMatches = 0;
+    setupLeague(state.club, "professional", "U19");
+    state.leagueOffset = state.week - 1;
+    prepareWeek();
+    addNews("Üst lige transfer tamamlandı", `${state.player.name}, ${offer.club} ile kariyerinde yeni bir basamağa çıktı.`, "Transfer Kulisi", `warrior-transfer-complete-${state.matches}`);
+    toast(`${offer.club} teklifini kabul ettin; üst ligde yeni yolculuğun başladı.`);
+    render();
+    return;
+  }
   state.transferOffer = null;
   state.careerStage = "international";
   state.club = offer.team;
@@ -3716,6 +4105,7 @@ function advanceWeek() {
   if (!state.matchPlayed) { toast("Önce haftanın maçını tamamla."); return; }
   if (advanceWeekInProgress) return;
   advanceWeekInProgress = true;
+  generateBulletin(null, null);
   const activeSponsorPay = state.activeSponsor ? state.activeSponsor.weeklyIncome : 0;
   state.money += state.contract.salary + state.sponsorIncome + activeSponsorPay;
   if (state.activeSponsor) {
@@ -3725,7 +4115,9 @@ function advanceWeek() {
       state.activeSponsor = null;
     }
   }
-const seasonEnded = state.week - (state.leagueOffset || 0) >= totalLeagueRounds();
+  const elapsedLeagueWeeks = Math.max(0, state.week - (state.leagueOffset || 0));
+  const leagueRoundCount = Math.max(1, totalLeagueRounds());
+  const seasonEnded = state.week >= (state.leagueOffset || 0) + leagueRoundCount;
   if (seasonEnded) {
     calculateStandings();
     const ownRank = state.standings.findIndex(team => team.name === currentClub()) + 1;
@@ -3783,7 +4175,7 @@ const seasonEnded = state.week - (state.leagueOffset || 0) >= totalLeagueRounds(
       if (state.pro) addNews("Beklenmedik destek", `${event.name} çevresinden gelen destekle antrenman ekipmanı için ₺250 kazandın.`);
     } else if (event.type === "cafe") {
       state.stats.morale = clamp(state.stats.morale + 3);
-      if (Math.random() < 0.45) state.stats.skill = clamp(state.stats.skill + 1);
+      if (Math.random() < 0.45) applySkillGain(1);
     } else if (event.type === "night") {
       state.stats.fame = clamp(state.stats.fame + 3);
       if (state.pro) addNews("Sosyal medyada gündem", `${state.player.name} hakkında gece paylaşımı sonrası çeşitli yorumlar yapıldı.`);
@@ -3965,6 +4357,8 @@ function takeLoan() {
   state.money += 2000;
   state.debt = 2600;
   state.debtWeeks = 0;
+  state.pendingEvents = Array.isArray(state.pendingEvents) ? state.pendingEvents : [];
+  state.pendingEvents = state.pendingEvents.filter(event => event.type !== "debt");
   toast("₺2.000 oyun içi borç aldın. Geri ödeme ₺2.600.");
   render();
 }
@@ -4062,7 +4456,7 @@ function confirmReset() {
   try {
     const slots = readSaveSlots();
     slots[activeSlot] = null;
-    localStorage.setItem(SAVE_SLOTS_KEY, JSON.stringify(slots));
+    writeSaveSlots(slots);
     localStorage.setItem(ACTIVE_SLOT_KEY, String(activeSlot));
     localStorage.removeItem(SAVE_KEY);
   }
@@ -4102,10 +4496,6 @@ function bindEvents() {
     }
     if (event.target.closest("#close-profile")) {
       document.getElementById("profile-dialog").close();
-      return;
-    }
-    if (event.target.closest("#capture-screenshot")) {
-      captureGameScreenshot();
       return;
     }
     const pageButton = event.target.closest("[data-page]");
@@ -4246,107 +4636,38 @@ function bindEvents() {
     }
   });
 }
-async function captureGameScreenshot() {
-  const target = document.querySelector(".main-content") || document.getElementById("app");
-  if (!target) {
-    toast("Ekran görüntüsü alınamadı.");
-    return;
-  }
-  try {
-    const rect = target.getBoundingClientRect();
-    const width = Math.max(320, Math.ceil(rect.width));
-    const height = Math.max(480, Math.ceil(target.scrollHeight));
-    const clone = target.cloneNode(true);
-    clone.style.width = `${width}px`;
-    clone.style.height = "auto";
-    clone.style.maxWidth = `${width}px`;
-    clone.style.margin = "0";
-    clone.style.overflow = "visible";
-    clone.style.position = "relative";
-
-    const copyStyles = (source, copy) => {
-      const computed = window.getComputedStyle(source);
-      copy.style.cssText = Array.from(computed).map(name => `${name}:${computed.getPropertyValue(name)};`).join("");
-      for (let index = 0; index < source.children.length; index++) {
-        copyStyles(source.children[index], copy.children[index]);
-      }
-    };
-    copyStyles(target, clone);
-
-    const serialized = new XMLSerializer().serializeToString(clone);
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}"><foreignObject width="100%" height="100%">${serialized}</foreignObject></svg>`;
-    const svgBlob = new Blob([svg], { type: "image/svg+xml;charset=utf-8" });
-    const url = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
-    const image = new Image();
-    await new Promise((resolve, reject) => {
-      image.onload = resolve;
-      image.onerror = reject;
-      image.src = url;
-    });
-
-    let outputBlob;
-    let extension = "png";
-    const download = document.createElement("a");
-    const stamp = new Date().toISOString().replace(/[:.]/g, "-").slice(0, 19);
-    try {
-      const scale = Math.min(2, 8192 / Math.max(width, height));
-      const canvas = document.createElement("canvas");
-      canvas.width = Math.ceil(width * scale);
-      canvas.height = Math.ceil(height * scale);
-      const context = canvas.getContext("2d");
-      context.scale(scale, scale);
-      context.drawImage(image, 0, 0, width, height);
-      outputBlob = await new Promise((resolve, reject) => canvas.toBlob(result => result ? resolve(result) : reject(new Error("PNG oluşturulamadı.")), "image/png", 1));
-    } catch (pngError) {
-      console.warn("PNG dışa aktarılamadı; güvenli SVG görüntüsü oluşturuluyor:", pngError);
-      outputBlob = svgBlob;
-      extension = "svg";
-    }
-    const outputUrl = URL.createObjectURL(outputBlob);
-    const fileName = `sokagin-yukselen-yildizi-${stamp}.${extension}`;
-
-    if (extension === "png" && navigator.canShare && navigator.share) {
-      try {
-        const screenshotFile = new File([outputBlob], fileName, { type: "image/png" });
-        if (navigator.canShare({ files: [screenshotFile] })) {
-          await navigator.share({
-            files: [screenshotFile],
-            title: "Sokağın Yükselen Yıldızı",
-            text: "Ekran görüntüsü"
-          });
-          toast("Fotoğraf paylaşım paneline gönderildi. Galeriye yalnızca bu fotoğrafı kaydedebilirsiniz.");
-          URL.revokeObjectURL(outputUrl);
-          return;
-        }
-      } catch (shareError) {
-        if (shareError.name !== "AbortError") {
-          console.warn("Mobil paylaşım paneli açılamadı:", shareError);
-        } else {
-          toast("Paylaşım iptal edildi. Görsel galeriye kaydedilmedi.");
-          URL.revokeObjectURL(outputUrl);
-          return;
-        }
-      }
-    }
-
-    download.href = outputUrl;
-    download.download = fileName;
-    document.body.appendChild(download);
-    download.click();
-    download.remove();
-    setTimeout(() => URL.revokeObjectURL(outputUrl), 1000);
-    toast(extension === "png"
-      ? "Ekran görüntüsü hazırlandı. Cihazınızın kaydetme seçeneğini kullanın."
-      : "Tarayıcı SVG görüntüsü indirdi. Fotoğraf galeri için PNG desteği gereken cihaz kullanın.");
-  } catch (error) {
-    console.error("Ekran görüntüsü alınamadı:", error);
-    toast("Ekran görüntüsü alınamadı. Tekrar deneyebilirsin.");
-  }
-}
 function boot() {
   initializeGameLogos();
   load();
   bindEvents();
+  const feedbackForm = document.querySelector(".feedback-form");
+  if (feedbackForm) {
+    feedbackForm.addEventListener("submit", async event => {
+      event.preventDefault();
+      if (!feedbackForm.reportValidity()) return;
+      const submitButton = feedbackForm.querySelector('button[type="submit"]');
+      if (submitButton) submitButton.disabled = true;
+      try {
+        const body = new URLSearchParams(new FormData(feedbackForm)).toString();
+        await fetch("/", {
+          method: "POST",
+          headers: { "Content-Type": "application/x-www-form-urlencoded" },
+          body
+        });
+        feedbackForm.reset();
+        toast("Geri bildirimin gönderildi. Teşekkürler.");
+      } catch (error) {
+        console.error("Geri bildirim gönderilemedi:", error);
+        toast("Geri bildirim çevrimdışı görünüyor. Bağlantı kurulduğunda tekrar gönderebilirsin.");
+      } finally {
+        if (submitButton) submitButton.disabled = false;
+      }
+    });
+  }
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.register("./sw.js").catch(error =>
+      console.error("Çevrimdışı önbellek etkinleştirilemedi:", error));
+  }
   document.addEventListener("click", scheduleAutoSave, true);
   document.addEventListener("change", scheduleAutoSave, true);
   window.addEventListener("pagehide", () => {

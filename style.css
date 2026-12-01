@@ -81,7 +81,6 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
 .reference-header-actions { display: flex; align-items: center; gap: 8px; }
 .header-menu-button { width: 38px; height: 38px; display: grid; place-items: center; border: 1px solid var(--line); border-radius: 9px; background: #252525; color: var(--accent); cursor: pointer; }
 .header-title { flex: 1; min-width: 0; font: 700 clamp(13px,2vw,18px) "Space Grotesk",sans-serif; letter-spacing: .8px; text-align: center; }
-.header-screenshot-button { min-width:38px; height:38px; display:inline-grid; place-items:center; border:1px solid var(--line); border-radius:9px; background:#252525; color:var(--text); cursor:pointer; }
 .header-market-button { min-width: 38px; height: 38px; display: inline-flex; align-items: center; justify-content: center; gap: 7px; border: 1px solid #4a5664; border-radius: 9px; background: var(--accent-surface); color: var(--text); cursor: pointer; }
 .header-market-button small { display: none; }
 .identity-resource { display: grid; grid-template-columns: minmax(0,1fr) minmax(170px,.35fr); gap: 12px; }
@@ -234,6 +233,8 @@ h1,h2,h3,p { margin-top: 0; }
 .story-profile-grid small, .story-profile-grid strong { display: block; overflow: hidden; text-overflow: ellipsis; }
 .story-profile-grid small { margin-bottom: 5px; color: #859080; font-size: 8px; }
 .story-profile-grid strong { color: #dce5d6; font-size: 10px; }
+.story-profile > .subtle { margin: 0 0 10px; line-height: 1.6; }
+.profile-archetype { margin-top: 5px; color: var(--accent); font-size: 9px; }
 .action-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
 .schedule-list { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 11px 0; border-bottom: 1px solid #2c2c2c; font-size: 10px; }
 .schedule-list:last-child { border: 0; }
@@ -563,6 +564,7 @@ body:has(dialog[open]) { overflow: hidden; }
 .start-choice { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); column-gap: 8px; padding: 6px 8px; margin: 7px 0; border: 1px solid #353535; border-radius: 9px; }
 .start-choice legend { grid-column: 1 / -1; color: #b6c0b0; font-size: 9px; }
 .start-choice label { display: flex; gap: 6px; align-items: center; padding: 5px 2px; cursor: pointer; }
+.start-choice label:last-child { grid-column: 1 / -1; }
 .start-choice input { accent-color: var(--accent); }
 .start-choice b,.start-choice small { display: block; }
 .start-choice b { font-size: 10px; }
@@ -909,7 +911,6 @@ body {
   text-shadow: 0 1px 10px rgba(145, 190, 232, 0.24);
 }
 .header-menu-button,
-.header-screenshot-button,
 .header-market-button,
 .avatar-button {
   border: 1px solid rgba(126, 178, 218, 0.22);
@@ -1138,7 +1139,6 @@ body {
   .topbar {
     height: 62px;
   }
-  .header-screenshot-button,
   .header-market-button {
     width: 38px;
   }
@@ -1694,7 +1694,6 @@ body {
     width: 48px;
     height: 48px;
   }
-  .header-screenshot-button,
   .header-market-button {
     min-width: 36px;
   }
@@ -1790,7 +1789,6 @@ body {
   .header-title {
     font-size: clamp(10px, 2.8vw, 15px);
   }
-  .header-screenshot-button,
   .header-market-button,
   .avatar-button.game-logo-button {
     width: 32px !important;
@@ -1807,7 +1805,6 @@ body {
   .header-title {
     font-size: 10px;
   }
-  .header-screenshot-button,
   .header-market-button,
   .avatar-button.game-logo-button {
     width: 28px !important;
@@ -2137,4 +2134,95 @@ body {
   .welcome-action {
     transition: none;
   }
+}
+
+.save-warning {
+  grid-column: 1 / -1;
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid #8a653d;
+  border-radius: 8px;
+  background: #352a1d;
+  color: #f0d1a7;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.feedback-section {
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+.feedback-section h3 {
+  margin: 0 0 10px;
+  font-size: 14px;
+}
+.feedback-form {
+  display: grid;
+  gap: 10px;
+}
+.feedback-form label {
+  display: grid;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.feedback-form input,
+.feedback-form select,
+.feedback-form textarea {
+  width: 100%;
+  box-sizing: border-box;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #10151a;
+  color: var(--text);
+  padding: 9px 10px;
+  font: inherit;
+}
+.feedback-form textarea {
+  min-height: 92px;
+  resize: vertical;
+}
+
+@media (max-width: 767px) {
+  .navigation {
+    display: flex !important;
+    gap: 4px !important;
+    overflow-x: auto !important;
+    overflow-y: hidden !important;
+    padding: 0 2px;
+    scroll-snap-type: x mandatory;
+  }
+  .nav-item {
+    flex: 0 0 56px !important;
+    width: 56px !important;
+    height: 62px !important;
+    min-height: 62px !important;
+    padding: 4px 2px !important;
+    font-size: 0 !important;
+    line-height: 1 !important;
+    scroll-snap-align: center;
+  }
+  .nav-item > span {
+    font-size: 17px !important;
+  }
+  .nav-item::after {
+    display: block;
+    max-width: 100%;
+    min-height: 9px;
+    overflow: hidden;
+    color: inherit;
+    font-size: 8px !important;
+    line-height: 1.1;
+    text-align: center;
+    white-space: nowrap;
+  }
+  .nav-item[data-page="dashboard"]::after { content: "Ana Sayfa"; }
+  .nav-item[data-page="week"]::after { content: "Plan"; }
+  .nav-item[data-page="match"]::after { content: "Maç"; }
+  .nav-item[data-page="league"]::after { content: "Lig"; }
+  .nav-item[data-page="shop"]::after { content: "Market"; }
+  .nav-item[data-page="wardrobe"]::after { content: "Stil"; }
+  .nav-item[data-page="life"]::after { content: "Yaşam"; }
+  .nav-item[data-page="media"]::after { content: "Haber"; }
 }

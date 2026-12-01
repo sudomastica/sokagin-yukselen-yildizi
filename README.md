@@ -1,5 +1,13 @@
 # Sokağın Yükselen Yıldızı
 
+## Çalıştırma, test ve dağıtım
+
+- Yerel başlatma: `npm start`
+- Yerel adres: `http://127.0.0.1:4173`
+- Kontroller: `npm run check`
+- Netlify dağıtımında proje kökü yayınlanır; `feedback` formu Netlify Forms tarafından işlenir.
+- Oyun çevrimdışı kullanım için servis çalışanı ve statik uygulama önbelleği kaydeder.
+
 ## Başlatma
 
 `index.html` dosyasını güncel bir tarayıcıda aç. Kurulum veya ek paket gerekmez.
@@ -13,14 +21,16 @@ Maç ekranında telefon portre modunda dikey mini saha görünür. Maç sırası
 
 ## Oynanış
 
-1. 17 yaşındaki oyuncun için ad, mevki, forma numarası, kulüp ülkesi ve lig basamağını seç; Wonderkid veya Alt Lig Savaşçısı başlangıcını belirle.
+1. 17 yaşındaki oyuncun için ad, mevki, forma numarası, kulüp ülkesi ve lig basamağını seç; Akademinin Altın Çocuğu, Çamurdan Çıkan İnatçı veya Kırık Kaptan başlangıcını belirle.
 2. Haftalık planını uygula; sonra maç merkezinde maça çıkıp kritik anlarda karar ver.
 3. Performans, moral, yorgunluk, enerji, takım uyumu ve kariyer ilerlemeni takip et.
 4. Marketten krampon ve aksesuar al; gardırop ve yaşam ekranlarından ekipmanını/varlıklarını yönet.
-5. Kariyer otomatik olarak tarayıcıda kaydedilir. Maç sonucu, hafta geçişi, plan seçimi, satın alma, karar kartı, hikâye seçimi, taktik değişimi ve sayfa kapatma gibi işlemlerden sonra aktif kayıt yuvası güncellenir. Kariyerler menüsünden 10 ayrı kayıt yuvasında yeni kariyer oluşturabilir, kayıtlar arasında geçiş yapabilir veya onaylayarak tek bir yuvayı silebilirsin. Bozuk veya eksik kayıtlar varsayılan değerlerle güvenli biçimde açılmaya çalışılır.
+5. Kariyer otomatik olarak tarayıcıda kaydedilir. Maç sonucu, hafta geçişi, plan seçimi, satın alma, karar kartı, hikâye seçimi, taktik değişimi ve sayfa kapatma gibi işlemlerden sonra aktif kayıt yuvası güncellenir. Kariyerler menüsünden 10 ayrı kayıt yuvasında yeni kariyer oluşturabilir, kayıtlar arasında geçiş yapabilir veya onaylayarak tek bir yuvayı silebilirsin. Bozuk kayıtlar menüyü ve yeni kariyer oluşturmayı engellemez; okunabilen yuvalar korunur, sorun arayüzde bildirilir ve bozuk yuva listesinin ham verisi üzerine yazılmadan önce yerel yedeğe alınır.
 6. Üst başlıktaki kamera düğmesi yalnızca ekran görüntüsü dosyasını paylaşır veya indirir. Desteklenen mobil tarayıcılarda cihazın paylaşım/izin panelini açar; kullanıcı “Galeriye Kaydet” seçeneğini seçerse yalnızca bu fotoğraf kaydedilir, uygulama başka dosya veya izin işlemi yapmaz. Masaüstünde veya paylaşım desteklenmeyen tarayıcılarda güvenli indirme akışı kullanılır.
 
-Mevcut kariyer kurulumunda iki başlangıç vardır ve ikisi de 17 yaşındadır: **Altyapıdan Yeni Çıkan Wonderkid** (63–69 OVR, 84–90 potansiyel) seçilen ülkedeki ilk üç profesyonel kademe kulüplerinden; **Alt Lig Savaşçısı** (61–65 OVR) ise yalnızca Türkiye TFF 2. Lig'in Beyaz veya Kırmızı grubundan başlar. İngiltere, İspanya, İtalya, Almanya ve Fransa seçimlerinde üçüncü kademe sırasıyla EFL League One, Primera Federación, Serie C, 3. Liga ve Championnat National olarak gösterilir. Her iki profilde oyuncu doğrudan ilk 11 yıldızı değildir: başlangıç hoca güveni kadro rolünü belirler; güven, antrenman ve maç performansıyla yükselir, yeterli fizik durumuyla %75 eşiğinde ilk 11'e çıkılır. Kulüp/lig verileri ve fikstür ülke seçimine göre oluşturulur; takım adları ve şehir bilgileri oyun içi veri setinden gösterilir.
+Mevcut kariyer kurulumunda üç başlangıç vardır ve hepsi 17 yaşındadır: **Akademinin Altın Çocuğu** (63–69 OVR, 84–90 potansiyel) seçilen ülkedeki kulüplerden başlar; teknik antrenmanlarda gelişim bonusu ve yüksek beklenti baskısı taşır. **Çamurdan Çıkan İnatçı** (61–65 OVR) yalnızca Türkiye TFF 2. Lig'in Beyaz veya Kırmızı grubundan başlar; derbi/geride olunan maçlarda moral ve direnç bonusu, daha düşük maç yorgunluğu ve istikrarlı performansla açılan potansiyel kazanır. **Kırık Kaptan: Yarım Kalan Hesap** 64 OVR, sakatlık öncesi 76 tavanı ve 88–92 aralığında kilitli potansiyelle başlar; 16 yaşındaki ön çapraz bağ/menisküs sakatlığı ve 14 aylık tedavi geçmişi kariyer dosyasında görünür. Kondisyonu ve yorgunluk eşiği hassastır; yüksek yüklenme nüks riskini artırırken 90 dakikayı tamamlama, ilk gol/asist ve yüksek performans potansiyel tavanını kademeli açar. Bu üç başlangıcın arketip bilgisi profil ve çoklu kariyer kayıtlarında korunur. Ülke seçimleri: İngiltere **Premier League / EFL Championship**, İspanya **La Liga / Segunda División**, İtalya **Serie A / Serie B**, Almanya **Bundesliga / 2. Bundesliga** ve Fransa **Ligue 1 / Ligue 2** biçiminde görünür. Üçüncü kademe seçenekleri sırasıyla EFL League One, Primera Federación, Serie C, 3. Liga ve Championnat National olarak sunulur. Wonderkid ve Kırık Kaptan başlangıçlarında oyuncu doğrudan ilk 11 yıldızı değildir: hoca güveni kadro rolünü belirler; güven, antrenman ve maç performansıyla yükselir. Kulüp/lig verileri ve fikstür ülke seçimine göre oluşturulur; takım adları ve şehir bilgileri oyun içi veri setinden gösterilir.
+
+Profesyonel kariyerde Tribün Sesi haber motoru haftalık plan, dinlenme ve maç sonlarında 2–4 manşet üretir. Spor programları, yönetim ve transfer kulisi, VAR/PFDK, alt lig deplasmanları, altyapı scoutları ve arketipe özel oyuncu dosyaları haber havuzunda yer alır. Kullanılmış sabit manşetler tekrar gösterilmez; havuz tamamen tükendiğinde yeni haber döngüsü başlar. Son 100 haber, kategori ve sezon/hafta bilgisiyle kariyer kaydına yazılır ve Gündem Arşivi'nde görüntülenir. Maç performansı, sakatlık riski ve dönüş kilometre taşları haber dilini ve bazı küçük moral/stres etkilerini değiştirebilir.
 
 Terfiler her evredeki maç reytinglerine göre değerlendirilir: amatör evrede 16 yaşında en az 6 maçla yetenek 50 veya şöhret 25; bölgesel evrede 17 yaşında en az 12 maç, 7,8 reyting ortalaması ve %80 hoca güveni; U19'dan A takıma 18 yaşında en az 10 maç, 7,3 ortalama, yetenek 65 ve %90 hoca güveni gerekir. Avrupa teklifleri 19 yaşından itibaren gelir.
 
@@ -30,7 +40,7 @@ Maç öncesi hazırlık odasında yorgunluk, enerji, krampon bonusu ve ısınma 
 
 Kritik an dakikaları seçilen taktik ve maç enerjisine göre ağırlıklandırılır. Enerji maç ilerledikçe azalır; canlı taktik değişikliği kalan dakikaları yeniden dağıtabilir ancak maçın 0–6 / 0–4 kritik an sınırını yükseltemez. Oyuncu yedekse takımın ilk 65 dakikası özet olaylarla simüle edilir, ardından oyuncu oyuna girer. Kritik an kalmadığında maç raporu normal şekilde tamamlanır.
 
-Wonderkid başlangıcında kulüp ülkesi, lig ve kulüp seçilebilir: Türkiye havuzu Süper Lig ve 1. Lig'i; İngiltere, İspanya, İtalya, Almanya ve Fransa havuzları ilk üç profesyonel kademeyi içerir. Türkiye Süper Lig başlangıcında Galatasaray varsayılan seçilidir; oyuncu dilerse başka bir kulüp seçebilir. Alt Lig Savaşçısı yalnızca TFF 2. Lig gruplarından takım seçer. Fikstür takım sayısına göre oluşturulur; kulüp listeleri oyun içi sabit veridir ve otomatik güncel sezon verisi olduğu iddia edilmez.
+Akademinin Altın Çocuğu ve Kırık Kaptan başlangıçlarında kulüp ülkesi, lig ve kulüp seçilebilir: Türkiye havuzu Süper Lig ve 1. Lig'i; İngiltere, İspanya, İtalya, Almanya ve Fransa havuzları ilk üç profesyonel kademeyi içerir. Kırık Kaptan ayrıca Türkiye TFF 2. Lig'in Beyaz veya Kırmızı grubundan başlayabilir. Türkiye Süper Lig başlangıcında Galatasaray varsayılan seçilidir; oyuncu dilerse başka bir kulüp seçebilir. Çamurdan Çıkan İnatçı yalnızca TFF 2. Lig gruplarından takım seçer. Fikstür takım sayısına göre oluşturulur; kulüp listeleri oyun içi sabit veridir ve otomatik güncel sezon verisi olduğu iddia edilmez.
 
 Başlangıç penceresi ekran yüksekliğini aşmaması için sınırlı ve gerektiğinde kaydırılabilir; form alanlarının aralıkları daraltılmıştır. Eski kariyer kayıtlarında bulunan akademi evreleri, kayıt uyumluluğu ve terfi akışları için korunur; yeni kariyer formunda ayrı akademi başlangıç seçeneği sunulmaz.
 
@@ -70,7 +80,7 @@ Kariyer yolculuğunu Türkiye'deki mahalle ve alt liglerden Avrupa'nın üst dü
 Türkiye kariyeri için hedef, mahalle/amatör basamağından Süper Lig'e kadar birbirine bağlı dört profesyonel kademede ilerlemektir:
 
 1. **TFF 3. Lig:** İlk profesyonel sözleşme ve üst düzey fiziksel mücadele. Bozuk zemin, mütevazı tesisler, yakın tribün baskısı ve yüksek sakatlık riski bu kademenin ayırt edici unsurlarıdır. Grup sayısı tasarım notlarında üç ve dört olarak farklı geçtiğinden sezon verisinden belirlenmeli, koda sabitlenmemelidir. Hoca güveni, oyuncunun forma ve kariyer devamlılığı için önem taşır.
-2. **TFF 2. Lig:** Beyaz ve Kırmızı gruplar; daha uzun deplasmanlar, yerel basın ve taraftar baskısı. Oyuncu için bölgesel transferler, menajer ilgisi ve maaş/maç primi dengesi öne çıkar. Oyundaki Alt Lig Savaşçısı başlangıcı 17 yaşında, 61–65 OVR aralığında bu kademeden başlar; 2026–2027 kulüpleri grup fikstürlerine ayrılır ve ligden çekilen Altınordu seçilemez. Bu lig seviyesi Wonderkid başlangıcında sunulmaz.
+2. **TFF 2. Lig:** Beyaz ve Kırmızı gruplar; daha uzun deplasmanlar, yerel basın ve taraftar baskısı. Oyuncu için bölgesel transferler, menajer ilgisi ve maaş/maç primi dengesi öne çıkar. Oyundaki Çamurdan Çıkan İnatçı başlangıcı 17 yaşında, 61–65 OVR aralığında; Kırık Kaptan ise 64 OVR ile bu kademeden başlayabilir. 2026–2027 kulüpleri grup fikstürlerine ayrılır ve ligden çekilen Altınordu seçilemez. Bu lig seviyesi Akademinin Altın Çocuğu başlangıcında sunulmaz.
 3. **Trendyol 1. Lig:** Süper Lig'e yükselme yarışının son eşiği. Şampiyonluk, doğrudan yükselme ve play-off hedefleri; daha yoğun medya, yönetim ve scout ilgisiyle birlikte ele alınır.
 4. **Trendyol Süper Lig:** Ulusal zirve; derbiler, yüksek beklenti, sponsorluk ve milli takım/Avrupa scout ağına erişim.
 
