@@ -1,0 +1,119 @@
+(function (root, factory) {
+  const api = factory();
+  if (typeof module === "object" && module.exports) module.exports = api;
+  root.LeagueSimulation = api;
+})(globalThis, function () {
+  const CLUB_STRENGTHS = new Map([
+    ["galatasaray", 90], ["fenerbahce", 89], ["besiktas", 87], ["trabzonspor", 84],
+    ["bayern munih", 95], ["bayern munich", 95], ["real madrid", 96], ["fc barcelona", 94],
+    ["barcelona", 94], ["manchester city", 95], ["liverpool", 93], ["arsenal", 92],
+    ["paris saint-germain", 94], ["inter milan", 91], ["inter", 91], ["juventus", 89],
+    ["ac milan", 88], ["borussia dortmund", 89], ["bayer leverkusen", 89],
+    ["atletico madrid", 88], ["napoli", 87], ["ajax", 84],
+    ["mke ankaragucu", 72], ["bursaspor", 74], ["samsunspor", 79],
+    ["goztepe", 77], ["basaksehir", 79], ["adana demirspor", 77], ["hatayspor", 73],
+    ["manchester united", 87], ["chelsea", 88], ["tottenham hotspur", 86],
+    ["aston villa", 86], ["newcastle united", 85], ["brighton & hove albion", 83],
+    ["sevilla fc", 83], ["real betis", 83], ["valencia cf", 82], ["athletic bilbao", 85],
+    ["as roma", 86], ["atalanta", 86], ["ssc napoli", 87], ["rb leipzig", 86],
+    ["paris saint germain", 94], ["psg", 94], ["olympique de marseille", 85], ["as monaco", 84]
+  ]);
+  const TIER_BASE_STRENGTH = [56, 61, 66, 72, 78];
+
+  function normalizedName(name) {
+    return String(name || "")
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .replace(/ı/g, "i")
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, " ")
+      .trim();
+  }
+
+  function hashName(name) {
+    let hash = 2166136261;
+    for (const character of normalizedName(name)) {
+      hash ^= character.charCodeAt(0);
+      hash = Math.imul(hash, 16777619);
+    }
+    return hash >>> 0;
+  }
+
+  function createRandom(seed) {
+    let value = typeof seed === "number" && Number.isFinite(seed) ? seed >>> 0 : hashName(seed);
+    return function () {
+      value = (value + 0x6d2b79f5) >>> 0;
+      let sample = value;
+      sample = Math.imul(sample ^ (sample >>> 15), sample | 1);
+      sample ^= sample + Math.imul(sample ^ (sample >>> 7), sample | 61);
+      return ((sample ^ (sample >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  function teamStrength(name, tier = 2) {
+    const normalized = normalizedName(name);
+    const knownStrength = CLUB_STRENGTHS.get(normalized);
+    if (knownStrength !== undefined) return knownStrength;
+    const safeTier = Number.isInteger(tier) ? Math.max(0, Math.min(4, tier)) : 2;
+    const variation = (hashName(name) % 11) - 5;
+    return TIER_BASE_STRENGTH[safeTier] + variation;
+  }
+
+  function sampleGoals(expectedGoals, random = Math.random) {
+    const lambda = Math.max(0.1, Math.min(3.2, Number(expectedGoals) || 0.1));
+    const threshold = Math.exp(-lambda);
+    let product = 1;
+    let goals = 0;
+    do {
+      const sample = Number(random());
+      product *= Math.max(Number.EPSILON, Math.min(1 - Number.EPSILON, Number.isFinite(sample) ? sample : 0.5));
+      goals++;
+    } while (product > threshold && goals < 100);
+    return Math.min(5, goals - 1);
+  }
+
+  function expectedGoals(attack, defense, home, form = 0, tacticalBonus = 0) {
+    const strengthDifference = (attack - defense) / 20;
+    const formBonus = Math.max(-1, Math.min(1, Number(form) || 0)) * 0.14;
+    const tactic = Math.max(-0.25, Math.min(0.25, Number(tacticalBonus) || 0));
+    const homeBonus = home ? 0.18 : 0;
+    return Math.max(0.18, Math.min(2.8, 1.2 + strengthDifference * 0.52 + formBonus + tactic + homeBonus));
+  }
+
+  function simulateMatch(homeTeam, awayTeam, options = {}) {
+    const random = typeof options.random === "function" ? options.random : Math.random;
+    const homeStrength = Number.isFinite(options.homeStrength)
+      ? options.homeStrength
+      : teamStrength(homeTeam, options.homeTier);
+    const awayStrength = Number.isFinite(options.awayStrength)
+      ? options.awayStrength
+      : teamStrength(awayTeam, options.awayTier);
+    return {
+      homeScore: sampleGoals(expectedGoals(homeStrength, awayStrength, true, options.homeForm, options.homeTacticalBonus), random),
+      awayScore: sampleGoals(expectedGoals(awayStrength, homeStrength, false, options.awayForm, options.awayTacticalBonus), random),
+      homeStrength,
+      awayStrength
+    };
+  }
+
+  function createGoalSchedule(goalsFor, goalsAgainst, options = {}) {
+    const random = typeof options.random === "function" ? options.random : Math.random;
+    const startMinute = Math.max(1, Math.min(90, Math.floor(Number(options.startMinute) || 1)));
+    const endMinute = Math.max(startMinute, Math.min(90, Math.floor(Number(options.endMinute) || 90)));
+    const minuteRange = endMinute - startMinute + 1;
+    const schedule = [];
+
+    for (const [side, count] of [["for", goalsFor], ["against", goalsAgainst]]) {
+      const safeCount = Math.max(0, Math.min(12, Math.floor(Number(count) || 0)));
+      for (let index = 0; index < safeCount; index++) {
+        const sample = Number(random());
+        const normalizedSample = Number.isFinite(sample) ? Math.max(0, Math.min(1 - Number.EPSILON, sample)) : 0.5;
+        schedule.push({ side, minute: startMinute + Math.floor(normalizedSample * minuteRange) });
+      }
+    }
+
+    return schedule.sort((a, b) => a.minute - b.minute || a.side.localeCompare(b.side));
+  }
+
+  return { teamStrength, expectedGoals, simulateMatch, createRandom, createGoalSchedule };
+});

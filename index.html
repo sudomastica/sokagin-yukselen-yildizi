@@ -3,13 +3,17 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <meta name="theme-color" content="#090e1a">
+  <meta name="theme-color" content="#071225">
+  <meta name="description" content="17 yaşında genç bir futbolcunun kariyerini kur, haftalık kararlarını ver ve amatör liglerden zirveye yüksel.">
   <title>Sokağın Yükselen Yıldızı</title>
   <link rel="icon" type="image/jpeg" href="assets/game-logo.jpg">
+  <link rel="icon" type="image/png" sizes="192x192" href="assets/app-icon-192.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
+  <noscript><div class="noscript-warning">Bu oyunu çalıştırmak için tarayıcında JavaScript'i etkinleştirmen gerekiyor.</div></noscript>
   <div class="app-shell">
     <aside class="sidebar">
       <a class="brand" href="#" id="game-brand-button" data-profile="open" aria-label="Sokağın Yükselen Yıldızı oyunu ve kariyer özeti">
@@ -27,7 +31,7 @@
         <button class="nav-item" data-page="week" title="Haftalık Plan" aria-label="Haftalık Plan"><span>▦</span> Haftalık Plan</button>
         <button class="nav-item" data-page="match" title="Maç Merkezi" aria-label="Maç Merkezi"><span>⚽</span> Maç Merkezi</button>
         <button class="nav-item" data-page="league" title="Lig & Scout" aria-label="Lig ve Scout"><span>♜</span> Lig & Scout</button>
-        <button class="nav-item" data-page="shop" title="Market" aria-label="Market"><span>⌑</span> Market <i>250+</i></button>
+        <button class="nav-item" data-page="shop" title="Market" aria-label="Market"><span>⌑</span> Market</button>
         <button class="nav-item" data-page="wardrobe" title="Gardırop" aria-label="Gardırop"><span>♧</span> Gardırop</button>
         <button class="nav-item" data-page="life" title="Yaşam & Garaj" aria-label="Yaşam & Garaj"><span>⌂</span> Yaşam & Garaj</button>
         <button class="nav-item" data-page="media" title="Tribün Sesi" aria-label="Tribün Sesi"><span>◎</span> Tribün Sesi</button>
@@ -39,7 +43,7 @@
           <button class="career-control" id="manage-careers" title="Kariyer kayıtlarını yönet" aria-label="Kariyer kayıtlarını yönet"><span class="control-icon">☷</span><span class="control-label">Kariyerler</span></button>
           <button class="career-control delete" id="reset-game" title="Kariyeri sil" aria-label="Kariyeri sil"><span class="control-icon">×</span><span class="control-label">Kariyeri sil</span></button>
         </div>
-        <div class="sidebar-version">SEZON 01 <span>•</span> MAHALLEDE BAŞLA</div>
+        <div class="sidebar-version"><span id="sidebar-season-label">SEZON 01</span> <span aria-hidden="true">•</span> KARİYER YOLCULUĞU</div>
       </div>
     </aside>
 
@@ -58,13 +62,15 @@
           </div>
         </div>
       </header>
+      <div id="page-announcer" class="visually-hidden" role="status" aria-live="polite" aria-atomic="true"></div>
       <div id="app"></div>
-      <footer class="footer">SOKAĞIN YÜKSELEN YILDIZI <span>•</span> KENDİ HİKÂYENİ YAZ</footer>
+      <footer class="footer">SOKAĞIN YÜKSELEN YILDIZI <span>•</span> KENDİ HİKÂYENİ YAZ <small>Resmî futbol kulüpleri, ligler veya markalarla bağlantılı değildir.</small></footer>
     </main>
   </div>
 
   <dialog id="start-dialog" class="modal">
     <form id="start-form" method="dialog">
+      <button class="button button-quiet start-back" id="back-to-welcome" type="button">← Geri dön</button>
       <img class="start-dialog-logo" src="./assets/game-logo.jpg" data-logo-fallback="./assets/game-logo.png" alt="Sokağın Yükselen Yıldızı logosu">
       <div class="modal-kicker">HER YILDIZIN BİR BAŞLANGICI VAR</div>
       <h1>Hikâyen <span>burada</span> başlıyor.</h1>
@@ -93,10 +99,10 @@
     </form>
   </dialog>
 
-  <dialog id="career-dialog" class="modal career-modal" aria-labelledby="career-dialog-title">
+  <dialog id="career-dialog" class="modal career-modal" aria-labelledby="career-dialog-title" data-backdrop-close>
     <div class="career-dialog-heading">
       <div><div class="modal-kicker">KARİYER KAYITLARI</div><h2 id="career-dialog-title">Kariyer seç</h2></div>
-      <button class="button button-quiet" id="close-careers" type="button">Kapat</button>
+      <button class="button button-quiet" id="close-careers" type="button" data-dialog-close>Kapat</button>
     </div>
     <p>En fazla 10 ayrı kariyeri kaydedebilir, istediğin zaman aralarında geçiş yapabilirsin.</p>
     <div id="career-slots-list" class="career-slots"></div>
@@ -119,17 +125,28 @@
     </div>
   </dialog>
 
-  <dialog id="settings-dialog" class="modal settings-modal" aria-labelledby="settings-title">
+  <dialog id="settings-dialog" class="modal settings-modal" aria-labelledby="settings-title" data-backdrop-close>
     <div class="career-dialog-heading">
       <div><div class="modal-kicker">TERCİHLER</div><h2 id="settings-title">Ayarlar</h2></div>
-      <button class="button button-quiet" id="close-settings" type="button">Kapat</button>
+      <button class="button button-quiet" id="close-settings" type="button" data-dialog-close>Kapat</button>
     </div>
     <label class="settings-option" for="reduce-motion-toggle">
       <span><strong>Animasyonları azalt</strong><small>Geçişleri ve hareket efektlerini en aza indir.</small></span>
       <input id="reduce-motion-toggle" type="checkbox">
     </label>
+    <button class="settings-feedback-link" id="open-feedback" type="button">
+      <span><strong>Geri bildirim veya hata bildir</strong><small>Önerini veya karşılaştığın hatayı bildir.</small></span>
+      <b aria-hidden="true">›</b>
+    </button>
+  </dialog>
+
+  <dialog id="feedback-dialog" class="modal feedback-modal" aria-labelledby="feedback-title" data-backdrop-close>
+    <div class="career-dialog-heading">
+      <div><div class="modal-kicker">GERİ BİLDİRİM</div><h2 id="feedback-title">Geri bildirim veya hata bildir</h2></div>
+      <button class="button button-quiet" id="close-feedback" type="button" data-dialog-close>Kapat</button>
+    </div>
     <div class="feedback-section">
-      <h3>Geri bildirim veya hata bildir</h3>
+      <p class="subtle privacy-notice">Bu formdaki ad/takma ad ve mesaj, yayımlanmış oyunda Netlify Forms üzerinden geri bildirim amacıyla gönderilir. İsteğe bağlı alanları boş bırakabilir; parola, finansal bilgi veya başka hassas kişisel veri paylaşmamalısın.</p>
       <form name="feedback" method="POST" data-netlify="true" netlify-honeypot="bot-field" class="feedback-form">
         <input type="hidden" name="form-name" value="feedback">
         <p class="visually-hidden"><label>Bot alanı <input name="bot-field"></label></p>
@@ -141,8 +158,31 @@
     </div>
   </dialog>
 
-  <dialog id="profile-dialog" class="modal profile-modal" aria-labelledby="profile-title">
-    <button class="profile-close" id="close-profile" type="button" aria-label="Kapat">×</button>
+  <dialog id="confirm-dialog" class="modal confirm-modal" aria-labelledby="confirm-title" aria-describedby="confirm-message">
+    <div class="career-dialog-heading">
+      <div><div class="modal-kicker">KARİYER YÖNETİMİ</div><h2 id="confirm-title">İşlemi onayla</h2></div>
+    </div>
+    <p id="confirm-message"></p>
+    <div class="confirm-actions">
+      <button class="button button-secondary" id="confirm-cancel" type="button">Vazgeç</button>
+      <button class="button button-danger" id="confirm-accept" type="button">Onayla</button>
+    </div>
+  </dialog>
+
+  <dialog id="runtime-error-dialog" class="modal runtime-error-modal" aria-labelledby="runtime-error-title" aria-describedby="runtime-error-message">
+    <div class="career-dialog-heading">
+      <div><div class="modal-kicker">OYUN HATASI</div><h2 id="runtime-error-title">Bir sorun oluştu</h2></div>
+    </div>
+    <p id="runtime-error-message" role="alert">Var olan kayıt dosyan korunur; kaydedilmemiş son değişiklikler kaybolabilir. Sayfayı yenileyebilir veya hata özetini geri bildirim formunda inceleyebilirsin.</p>
+    <div class="confirm-actions">
+      <button class="button button-secondary" id="runtime-error-dismiss" type="button">Kapat</button>
+      <button class="button button-quiet" id="runtime-error-feedback" type="button">Hata bildir</button>
+      <button class="button button-primary" id="runtime-error-reload" type="button">Sayfayı yenile</button>
+    </div>
+  </dialog>
+
+  <dialog id="profile-dialog" class="modal profile-modal" aria-labelledby="profile-title" data-backdrop-close>
+    <button class="profile-close" id="close-profile" type="button" aria-label="Kapat" data-dialog-close>×</button>
     <div class="profile-brand"><img src="./assets/game-logo.jpg" data-logo-fallback="./assets/game-logo.png" alt="Sokağın Yükselen Yıldızı logosu"></div>
     <div class="modal-kicker">OYUN KARİYERİ</div>
     <h2 id="profile-title">Sokağın Yükselen Yıldızı</h2>
@@ -175,6 +215,11 @@
   </dialog>
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <div id="update-notice" class="update-notice" role="status" aria-live="polite" hidden>
+    <span>Yeni oyun sürümü hazır.</span>
+    <button id="apply-update" type="button">Şimdi güncelle</button>
+  </div>
+  <script src="league-simulation.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
