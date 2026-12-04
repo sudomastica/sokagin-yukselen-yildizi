@@ -1,5 +1,46 @@
 const assert = require("assert");
-const { simulateMatch, createRandom, createGoalSchedule } = require("../league-simulation");
+const {
+  simulateMatch,
+  createRandom,
+  createGoalSchedule,
+  playerScoringChance,
+  playerConcessionChance
+} = require("../league-simulation");
+
+const developingPlayer = {
+  skill: 35,
+  relevantRating: 40,
+  form: 40,
+  energy: 70,
+  fatigue: 30
+};
+const establishedPlayer = {
+  skill: 90,
+  relevantRating: 90,
+  form: 85,
+  energy: 70,
+  fatigue: 30
+};
+const developingPlayerChance = playerScoringChance(developingPlayer);
+const establishedPlayerChance = playerScoringChance(establishedPlayer);
+assert(establishedPlayerChance > developingPlayerChance * 1.5,
+  "Gol katkısı şansı oyuncu becerisi ve formu yükseldikçe belirgin artmalı");
+assert(playerScoringChance({ ...establishedPlayer, assist: true }) >
+  playerScoringChance({ ...developingPlayer, assist: true }) * 1.5,
+  "Asist şansı oyuncu becerisi ve formu yükseldikçe belirgin artmalı");
+
+const developingPlayerConcessionChance = playerConcessionChance(developingPlayer);
+const establishedPlayerConcessionChance = playerConcessionChance(establishedPlayer);
+assert(establishedPlayerConcessionChance < developingPlayerConcessionChance,
+  "Oyuncu becerisi ve formu yükseldikçe kritik anlarda gol yeme riski azalmalı");
+assert(playerScoringChance({
+  skill: 100,
+  relevantRating: 100,
+  form: 100,
+  energy: 100,
+  fatigue: 0,
+  assist: true
+}) <= 0.18, "Asist şansı tanımlı üst sınırı aşmamalı");
 
 const samples = 10000;
 let totalGoals = 0;

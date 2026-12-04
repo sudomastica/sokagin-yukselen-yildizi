@@ -80,6 +80,32 @@
     return Math.max(0.18, Math.min(2.8, 1.2 + strengthDifference * 0.52 + formBonus + tactic + homeBonus));
   }
 
+  function boundedStat(value) {
+    return Number.isFinite(Number(value)) ? Math.max(0, Math.min(100, Number(value))) : 50;
+  }
+
+  function playerScoringChance({ skill, relevantRating, form, energy, fatigue, assist = false } = {}) {
+    const quality = boundedStat(skill) * 0.65 +
+      boundedStat(relevantRating) * 0.2 +
+      boundedStat(form) * 0.15;
+    const qualityMultiplier = 0.55 + quality / 100 * 0.9;
+    const readinessMultiplier = Math.max(0.75, Math.min(1.05,
+      0.9 + (boundedStat(energy) - boundedStat(fatigue)) / 1000));
+    const baseChance = assist ? 0.09 : 0.11;
+    const maximumChance = assist ? 0.18 : 0.2;
+    return Math.max(0.02, Math.min(maximumChance, baseChance * qualityMultiplier * readinessMultiplier));
+  }
+
+  function playerConcessionChance({ skill, relevantRating, form, energy, fatigue } = {}) {
+    const quality = boundedStat(skill) * 0.55 +
+      boundedStat(relevantRating) * 0.3 +
+      boundedStat(form) * 0.15;
+    const defensiveMultiplier = 1.5 - quality / 100;
+    const pressureMultiplier = Math.max(0.75, Math.min(1.4,
+      1 + (boundedStat(fatigue) - boundedStat(energy)) / 200));
+    return Math.max(0.015, Math.min(0.15, 0.08 * defensiveMultiplier * pressureMultiplier));
+  }
+
   function simulateMatch(homeTeam, awayTeam, options = {}) {
     const random = typeof options.random === "function" ? options.random : Math.random;
     const homeStrength = Number.isFinite(options.homeStrength)
@@ -115,5 +141,13 @@
     return schedule.sort((a, b) => a.minute - b.minute || a.side.localeCompare(b.side));
   }
 
-  return { teamStrength, expectedGoals, simulateMatch, createRandom, createGoalSchedule };
+  return {
+    teamStrength,
+    expectedGoals,
+    simulateMatch,
+    createRandom,
+    createGoalSchedule,
+    playerScoringChance,
+    playerConcessionChance
+  };
 });

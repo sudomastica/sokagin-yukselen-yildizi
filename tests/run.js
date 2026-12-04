@@ -26,6 +26,7 @@ check("Kariyer silme işlemlerinde tarayıcı confirm kullanılmıyor", !js.incl
 check("Onay penceresi Escape ile kapanıyor", js.includes('event.key !== "Escape" || !confirmationDialog.open'));
 check("Kayıt yüklemede başlangıç arketipi tekilleştiriliyor", js.includes("start: archetype") && js.includes("storyTraits: { ...defaults.storyTraits, ...savedTraits, archetype }"));
 check("Başlangıç ekranındaki kadro rolü gerçek ilk 11 kuralıyla uyumlu", js.includes('start === "wonderkid" ? "İlk 11 başlangıcı" : "Yedek / rotasyon başlangıcı"'));
+check("Oyuncu adı boş bırakılırsa kariyer Deneme adıyla başlıyor", js.includes('String(form.get("name") || "").trim() || "Deneme"') && html.includes('placeholder="Adını yaz (boş bırakırsan Deneme)"') && !html.includes('name="name" maxlength="24" placeholder="Adını yaz (boş bırakırsan Deneme)" required'));
 check("Hafta ilerleme kilidi hata durumunda serbest bırakılıyor", /advanceWeekCore\(\);\s*\}\s*finally\s*\{\s*advanceWeekInProgress = false;\s*\}/.test(js));
 check("Manifest başlatma ekranı tanımlı", manifest.start_url === "./" && manifest.display === "standalone");
 check("Manifestte 192 ve 512 PNG uygulama simgeleri var", manifest.icons.some(icon => icon.sizes === "192x192" && icon.type === "image/png") && manifest.icons.some(icon => icon.sizes === "512x512" && icon.type === "image/png"));
@@ -49,6 +50,7 @@ check("Daha yeni kayıt sürümü sessizce yüklenmiyor", js.includes("version >
 check("Genel hata ve reddedilmiş Promise yakalanıyor", js.includes('window.addEventListener("error"') && js.includes('window.addEventListener("unhandledrejection"') && js.includes("function reportRuntimeError"));
 check("Başlangıç hataları kullanıcıya bildirimle sunuluyor", /function boot\(\)\s*\{\s*try\s*\{\s*initializeApp\(\);\s*\}\s*catch \(error\)\s*\{\s*reportRuntimeError\(error\);/.test(js));
 check("Başlangıç ekranından karşılama ekranına dönülebiliyor", html.includes('id="back-to-welcome"') && js.includes('openDialogExclusively(welcome)'));
+check("Yeni kariyer ekranı sade başlık ve açılır oyuncu ayarları kullanıyor", html.includes("Oyuncunu ve başlayacağı takımı seç.") && html.includes("<details class=\"start-advanced\">") && !html.includes("name=\"age\"") && !html.includes("class=\"start-dialog-logo\""));
 check("Kapatılabilir pencereler dış alana tıklanınca kapanıyor", html.includes("data-backdrop-close") && js.includes('event.target !== dialog'));
 check("Escape tuşu kapatılabilir diyaloglarda doğru sırayı izliyor", js.includes('activeElement instanceof HTMLElement') && js.includes('dialog.id === "start-dialog"'));
 check("Klavye odağı görünür ve sayfa değişiminde taşınıyor", css.includes(":focus-visible") && js.includes("pageHeading.focus()") && html.includes('id="page-announcer"'));
@@ -64,6 +66,14 @@ check("Lig maç simülasyonu takım gücü ve ev sahibi avantajını içeriyor",
 check("Maç simülasyonu Node ve tarayıcı ortamlarında kullanılabilir", read("league-simulation.js").includes("root.LeagueSimulation = api") && typeof leagueSimulation.simulateMatch === "function");
 check("Takım golleri maç dakikalarında yazılıyor, maç sonunda gizlice eklenmiyor", js.includes("applyTeamGoalsThroughMinute(match, minute)") && js.includes("applyTeamGoalsThroughMinute(match, 90)") && !js.includes("match.scoreFor += Math.max(0, Math.floor(Number(match.teamScoreFor) || 0))"));
 check("Kırmızı kart oyuncuyu çıkarıp takım maçını tam süreye tamamlıyor", js.includes("if (match.sentOff)") && js.includes("completeMatchTimeline();"));
+check("Kırmızı karttan sonra kalan süre oyuncu için tüketilmiyor", js.includes("const playedUntilMinute = match.sentOff && Number.isFinite(match.playerMinutes)") && js.includes("const elapsedMinutes = Math.max(0, playedUntilMinute - match.lastEventMinute)") && js.includes("match.playerMinutes"));
+check("Maç sonunda rastgele sarı kart eklenmiyor", !js.includes('registerYellowCard(match, randomInt(match.entryMinute || 1, 90), "Disiplin uyarısı")'));
+check("Kullanılmayan ürün ikon fonksiyonu kaldırıldı", !js.includes("function productKindIcon(kind)") );
+check("Market araması gecikmeli render kullanıyor", js.includes("let shopSearchTimer = null") && js.includes("clearTimeout(shopSearchTimer)") && js.includes("setTimeout(() => render({ saveState: false }), 140)") );
+check("Sezon hedefleri üç tipte kuruluyor ve eski kayıtta oluşturuluyor", js.includes("function createSeasonObjectives()") && ["appearances", "average-rating", "top-five"].every(id => js.includes(`id: "${id}"`)) && js.includes("function ensureSeasonObjectives()"));
+check("Sezon hedefleri maç ve sezon sonu değerlendirmesine bağlanıyor", js.includes("evaluateSeasonObjectives();") && js.includes("evaluateSeasonObjectives(ownRank, true)") && js.includes("objectivesCompleted: state.seasonObjectives.filter"));
+check("Sezon hedefleri gösterge paneli ve lig ekranında görünüyor", js.includes("function renderSeasonObjectives()") && (js.match(/\$\{renderSeasonObjectives\(\)\}/g) || []).length >= 2 && css.includes(".season-objective-list"));
+check("Eski kayıtta bilinmeyen sezon istatistikleri kariyer toplamından kopyalanmıyor", js.includes(": { ...defaults.seasonStats }"));
 check("Oyun içi rastgelelik kariyer kaydına bağlı ve tekrarlanabilir", js.includes("function gameRandom()") && js.includes("randomSeed") && (js.match(/Math\.random\(/g) || []).length === 2);
 check("Profesyonel lig prestiji kariyer evresinden önce hesaplanıyor", prestigeProfile.indexOf("if (state.pro)") < prestigeProfile.indexOf('if (state.careerStage === "u19")'));
 check("Profesyonel maçlarda lig reytingi güncelleniyor", js.includes("state.stats.streetRating = clamp(state.stats.streetRating +"));

@@ -64,38 +64,42 @@
       </header>
       <div id="page-announcer" class="visually-hidden" role="status" aria-live="polite" aria-atomic="true"></div>
       <div id="app"></div>
-      <footer class="footer">SOKAĞIN YÜKSELEN YILDIZI <span>•</span> KENDİ HİKÂYENİ YAZ <small>Resmî futbol kulüpleri, ligler veya markalarla bağlantılı değildir.</small></footer>
+      <footer class="footer"><small>Resmî futbol kulüpleri, ligler veya markalarla bağlantılı değildir.</small></footer>
     </main>
   </div>
 
   <dialog id="start-dialog" class="modal">
     <form id="start-form" method="dialog">
-      <button class="button button-quiet start-back" id="back-to-welcome" type="button">← Geri dön</button>
-      <img class="start-dialog-logo" src="./assets/game-logo.jpg" data-logo-fallback="./assets/game-logo.png" alt="Sokağın Yükselen Yıldızı logosu">
-      <div class="modal-kicker">HER YILDIZIN BİR BAŞLANGICI VAR</div>
-      <h1>Hikâyen <span>burada</span> başlıyor.</h1>
-      <p>Seçtiğin kulübün profesyonel liginde teknik heyetin dikkatini çekip kariyer basamaklarını tırman.</p>
-      <p class="slot-status">Aktif kayıt: <strong id="active-slot-label">1 / 10</strong> <button class="text-link" id="manage-careers-start" type="button">Kariyerleri yönet</button></p>
-      <label>Oyuncu adı<input name="name" maxlength="24" placeholder="Adını yaz" required></label>
-      <div class="form-row">
-        <label>Başlangıç yaşı<input name="age" value="17" readonly></label>
-        <label>Forma numarası<input name="shirtNumber" type="number" min="1" max="99" value="17" required></label>
+      <div class="start-dialog-topline">
+        <button class="button button-quiet start-back" id="back-to-welcome" type="button">← Geri</button>
+        <div class="slot-status">Kayıt <strong id="active-slot-label">1 / 10</strong><button class="text-link" id="manage-careers-start" type="button">Değiştir</button></div>
       </div>
-      <label>Mevki<select name="position" id="position-select"></select></label>
-      <div class="form-row">
-        <label>Kulüp ülkesi<select name="clubCountry" id="club-country-select"><option>Türkiye</option><option>İngiltere</option><option>İspanya</option><option>İtalya</option><option>Almanya</option><option>Fransa</option></select></label>
-        <label>Kulüp lig seviyesi<select name="leagueLevel" id="league-level-select"><option value="4">Süper Lig / Üst Lig</option><option value="3">1. Lig / İkinci Kademe</option><option value="2">TFF 2. Lig / Üçüncü Kademe</option></select></label>
-      </div>
+      <div class="modal-kicker">YENİ KARİYER</div>
+      <h1>Hikâyen burada başlıyor.</h1>
+      <p>Oyuncunu ve başlayacağı takımı seç.</p>
+      <label class="start-player-name">Oyuncu adı<input name="name" maxlength="24" placeholder="Adını yaz (boş bırakırsan Deneme)"></label>
       <fieldset class="start-choice">
-        <legend>Kariyer başlangıcı</legend>
-        <label><input type="radio" name="start" value="wonderkid" checked><span><b>Akademinin Altın Çocuğu</b><small>17 yaş · 63–69 OVR · 84–90 potansiyel · yüksek beklenti ve teknik heyet kredisi</small></span></label>
-        <label><input type="radio" name="start" value="lower-league-warrior"><span><b>Çamurdan Çıkan İnatçı</b><small>17 yaş · 61–65 OVR · yüksek hırs · TFF 2. Lig'de mücadele</small></span></label>
-        <label><input type="radio" name="start" value="broken-captain"><span><b>Kırık Kaptan: Yarım Kalan Hesap</b><small>17 yaş · 64 OVR · 76 başlangıç tavanı · sakatlık dönüşü ve kilitli 88–92 potansiyel</small></span></label>
+        <legend>Başlangıç hikâyesi · 17 yaş</legend>
+        <label><input type="radio" name="start" value="wonderkid" checked><span><b>Altın Çocuk</b><small>Yüksek potansiyel</small></span></label>
+        <label><input type="radio" name="start" value="lower-league-warrior"><span><b>Alt Lig Savaşçısı</b><small>TFF 2. Lig</small></span></label>
+        <label><input type="radio" name="start" value="broken-captain"><span><b>Kırık Kaptan</b><small>Sakatlıktan dönüş</small></span></label>
       </fieldset>
-      <label id="club-group-field" hidden>TFF 2. Lig grubu<select name="clubGroup" id="club-group-select"></select></label>
-      <label>Başlangıç kulübü<select name="club" id="club-select"></select></label>
+      <div class="start-story-detail" id="start-story-detail" aria-live="polite"></div>
+      <div class="start-team-settings">
+        <label>Kulüp ülkesi<select name="clubCountry" id="club-country-select"><option>Türkiye</option><option>İngiltere</option><option>İspanya</option><option>İtalya</option><option>Almanya</option><option>Fransa</option></select></label>
+        <label>Kulüp seviyesi<select name="leagueLevel" id="league-level-select"><option value="4">Süper Lig / Üst Lig</option><option value="3">1. Lig / İkinci Kademe</option><option value="2">TFF 2. Lig / Üçüncü Kademe</option></select></label>
+        <label id="club-group-field" hidden>TFF 2. Lig grubu<select name="clubGroup" id="club-group-select"></select></label>
+        <label>Başlangıç kulübü<select name="club" id="club-select"></select></label>
+      </div>
+      <details class="start-advanced">
+        <summary>Oyuncu ayarları <span>Mevki ve forma numarası</span></summary>
+        <div class="form-row">
+          <label>Mevki<select name="position" id="position-select"></select></label>
+          <label>Forma numarası<input name="shirtNumber" type="number" min="1" max="99" value="17" required></label>
+        </div>
+      </details>
       <div class="surface-preview" id="wonderkid-preview" aria-live="polite"></div>
-      <button class="button button-primary full-button" type="submit">Kariyerime başla <span>→</span></button>
+      <button class="button button-primary full-button" type="submit">Kariyeri oluştur <span>→</span></button>
     </form>
   </dialog>
 

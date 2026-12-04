@@ -532,51 +532,53 @@ h1,h2,h3,p { margin-top: 0; }
 html:has(dialog[open]) { overflow: hidden; }
 body:has(dialog[open]) { overflow: hidden; }
 .modal::backdrop { background: #070a07dc; backdrop-filter: blur(6px); }
-.modal #start-form { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); column-gap: 10px; }
-.modal #start-form > .modal-kicker, .modal #start-form > h1, .modal #start-form > p,
-.modal #start-form > .form-row, .modal #start-form > .start-choice, .modal #start-form > .full-button,
-.modal #start-form > #club-country-field, .modal #start-form > #club-field, .modal #start-form > #division-field,
-.modal #start-form > .surface-field, .modal #start-form > .surface-preview,
-.modal #start-form > label:first-of-type { grid-column: 1 / -1; }
+#start-dialog { width: min(540px,calc(100% - 24px)); max-height: 85vh; max-height: min(760px,calc(100dvh - 24px)); padding: 16px; }
+.modal #start-form { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; }
+.modal #start-form > .start-dialog-topline,
+.modal #start-form > .modal-kicker,
+.modal #start-form > h1,
+.modal #start-form > p,
+.modal #start-form > .start-choice,
+.modal #start-form > .start-story-detail,
+.modal #start-form > .start-team-settings,
+.modal #start-form > .start-advanced,
+.modal #start-form > .surface-preview,
+.modal #start-form > .full-button,
+.modal #start-form > .start-player-name { grid-column: 1 / -1; }
 .modal-kicker { color: var(--accent); font: 700 9px "Space Grotesk",sans-serif; letter-spacing: 1.6px; }
-.modal h1 { margin: 6px 0; font: 700 27px "Space Grotesk",sans-serif; letter-spacing: -1px; }
+.modal h1 { margin: 0; font: 700 23px "Space Grotesk",sans-serif; letter-spacing: -.7px; }
 .modal h1 span { color: var(--accent); }
-.modal form > p { margin: 0 0 8px; color: #899586; font-size: 10px; line-height: 1.5; }
+.modal form > p { margin: -5px 0 0; color: #899586; font-size: 10px; line-height: 1.4; }
 .slot-status { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: #141914; color: var(--muted); font-size: 9px; }
 .slot-status strong { color: var(--accent); }
 .slot-status .text-link { margin-left: auto; }
-.modal form > label, .form-row label { display: block; margin: 5px 0; color: #bbc5b5; font-size: 9px; }
-.modal #start-form { position: relative; }
-.start-back { justify-self: start; margin: 0 0 8px; }
-.start-dialog-logo {
-  position: absolute;
-  top: 0;
-  right: 0;
-  width: 50px;
-  height: 50px;
-  object-fit: contain;
-  border: 1px solid #44503f;
-  border-radius: 9px;
-  background: #171d18;
-  box-shadow: 0 5px 14px #0005;
-}
-.modal #start-form > .modal-kicker {
-  padding-right: 58px;
-}
+.modal form > label, .form-row label { display: block; margin: 0; color: #bbc5b5; font-size: 10px; }
+.start-dialog-topline { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.start-back { justify-self: start; min-height: 32px; padding: 0 10px; }
+.start-dialog-topline .slot-status { padding: 5px 8px; }
 .modal input:not([type=radio]), .modal select { display: block; width: 100%; height: 34px; margin-top: 4px; padding: 0 10px; border: 1px solid #393939; border-radius: 7px; background: #121712; color: var(--text); font-size: 11px; }
 .surface-preview { display: grid; gap: 3px; padding: 8px 10px; margin: 0 0 5px; border: 1px solid #353535; border-radius: 8px; background: #141914; }
 .surface-preview strong { color: var(--accent); font-size: 10px; }
 .surface-preview span, .surface-preview small { color: var(--muted); font-size: 9px; line-height: 1.4; }
+.start-story-detail { display: grid; gap: 6px; padding: 9px 10px; border: 1px solid #353535; border-radius: 8px; background: #191d19; }
+.start-story-detail > strong { color: var(--accent); font-size: 10px; }
+.start-story-detail p { margin: 0; color: #b6c0b0; font-size: 9px; line-height: 1.45; }
+.start-story-detail > div { display: flex; flex-wrap: wrap; gap: 5px; }
+.start-story-detail span { padding: 3px 6px; border-radius: 5px; background: #252a25; color: var(--muted); font-size: 8px; }
 .form-row { display: grid; grid-template-columns: .6fr 1.4fr; gap: 8px; }
-.start-choice { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); column-gap: 8px; padding: 6px 8px; margin: 7px 0; border: 1px solid #353535; border-radius: 9px; }
+.start-team-settings { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; }
+.start-choice { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); column-gap: 8px; row-gap: 4px; padding: 6px 10px; margin: 0; border: 1px solid #353535; border-radius: 9px; }
 .start-choice legend { grid-column: 1 / -1; color: #b6c0b0; font-size: 9px; }
-.start-choice label { display: flex; gap: 6px; align-items: center; padding: 5px 2px; cursor: pointer; }
-.start-choice label:last-child { grid-column: 1 / -1; }
+.start-choice label { display: flex; gap: 6px; align-items: center; min-width: 0; padding: 5px 2px; cursor: pointer; }
 .start-choice input { accent-color: var(--accent); }
 .start-choice b,.start-choice small { display: block; }
 .start-choice b { font-size: 10px; }
-.start-choice small { margin-top: 2px; color: #858f81; font-size: 8px; }
-.full-button { width: 100%; margin-top: 2px; }
+.start-choice small { margin-top: 2px; color: #858f81; font-size: 8px; line-height: 1.2; }
+.start-advanced { padding: 0 2px; border-bottom: 1px solid var(--line); }
+.start-advanced summary { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 8px 0; color: #c4cdc0; cursor: pointer; font-size: 10px; list-style-position: inside; }
+.start-advanced summary span { color: var(--muted); font-size: 9px; }
+.start-advanced .form-row { grid-template-columns: minmax(0,1.3fr) minmax(110px,.7fr); padding: 5px 0 10px; }
+.full-button { width: 100%; min-height: 43px; margin-top: 0; }
 .confirm-modal, .runtime-error-modal { width: min(440px,calc(100% - 25px)); }
 .confirm-modal > p, .runtime-error-modal > p { margin: 12px 0; color: var(--muted); font-size: 11px; line-height: 1.6; overflow-wrap: anywhere; }
 .confirm-actions { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
@@ -780,7 +782,10 @@ body:has(dialog[open]) { overflow: hidden; }
   .toast { right: 10px; bottom: calc(var(--mobile-nav-height) + 10px + env(safe-area-inset-bottom)); }
 }
 @media (max-width: 440px) {
-  .start-choice { grid-template-columns: 1fr; }
+  #start-dialog { padding: 16px; }
+  .start-team-settings { grid-template-columns: 1fr; gap: 8px; }
+  .start-choice { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .start-choice label:last-child { grid-column: 1 / -1; }
   .breadcrumb { gap: 6px; font-size: 8px; }
   .topbar-right { gap: 6px; }
   .header-balance { gap: 2px; padding: 4px 5px; }
@@ -2273,4 +2278,195 @@ body {
   .nav-item[data-page="wardrobe"]::after { content: "Stil"; }
   .nav-item[data-page="life"]::after { content: "Yaşam"; }
   .nav-item[data-page="media"]::after { content: "Haber"; }
+}
+
+.season-objectives {
+  margin-top: 12px;
+}
+.season-objective-list {
+  display: grid;
+  gap: 12px;
+}
+.season-objective {
+  display: grid;
+  gap: 6px;
+}
+.season-objective-heading,
+.season-objective-progress {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+.season-objective-heading strong {
+  font-size: 11px;
+}
+.season-objective-heading span,
+.season-objective-progress {
+  color: var(--muted);
+  font-size: 9px;
+}
+.season-objective.complete .season-objective-heading span {
+  color: var(--energy);
+}
+.season-objective.missed .season-objective-heading span {
+  color: var(--orange);
+}
+.season-objectives > .subtle {
+  margin: 12px 0 0;
+}
+
+:root {
+  --muted: #b2b2b2;
+  --line: #3b3d3f;
+}
+body {
+  line-height: 1.45;
+}
+.brand small,
+.nav-item i,
+.career-control,
+.sidebar-version,
+.breadcrumb,
+.week-pill,
+.footer,
+.resource-card small,
+.event-feed-heading span,
+.event-feed-copy span,
+.event-feed-time,
+.command-action small,
+.horizontal-stat label,
+.stat-top,
+.stat-caption,
+.planning-stats span,
+.panel-heading span,
+.match-time,
+.feed-item small,
+.career-chip small,
+.career-stage small,
+.career-stage span,
+.activity-card p,
+.effect-tag,
+.event-card p,
+.story-profile-grid small,
+.profile-archetype,
+.score-club small,
+.match-meta,
+.choice-button small,
+.rating-note,
+.product-info small,
+.product-footer .button,
+.catalog-count,
+.equipped-card small,
+.asset-card p,
+.asset-meta,
+.media-hero p,
+.media-stats small,
+.news-card p,
+.comment-card strong,
+.comment-card p,
+.locked-media p,
+.slot-status,
+.surface-preview span,
+.start-story-detail span,
+.start-choice legend,
+.start-choice small,
+.start-advanced summary span,
+.career-slot-info small,
+.career-slot .button,
+.origin-details small,
+.standings-table thead,
+.fixture-row,
+.fixture-team strong,
+.fixture-team small,
+.mentality-option small,
+.readiness-item small,
+.perk-card p,
+.perk-card .button,
+.contract-summary span,
+.injury-alert .action-row span,
+.start-objective-heading span,
+.start-objective-progress {
+  font-size: 10px;
+}
+.sidebar-version,
+.breadcrumb,
+.week-pill,
+.resource-card small,
+.event-feed-heading span,
+.career-chip small,
+.news-source,
+.eyebrow,
+.modal-kicker {
+  letter-spacing: .5px;
+}
+.stat-caption,
+.career-chip small,
+.story-profile-grid small,
+.event-feed-time,
+.footer,
+.nav-label,
+.sidebar-version {
+  color: var(--muted);
+}
+.page {
+  animation: none;
+}
+.hero {
+  background: var(--panel);
+  box-shadow: none;
+}
+.hero::after {
+  display: none;
+}
+.panel,
+.modal,
+.product-card,
+.asset-card,
+.command-action,
+.match-event,
+.mobile-tactic-bar,
+.pre-match-actions,
+.week-action-row,
+.match-advance-actions,
+.toast,
+.update-notice {
+  box-shadow: none;
+  backdrop-filter: none;
+}
+.match-hero {
+  background: var(--panel);
+}
+.match-event {
+  border-color: var(--line);
+  background: var(--panel);
+}
+.match-event .choice-button {
+  box-shadow: none;
+  transition: border-color .12s ease, background-color .12s ease;
+}
+.match-event .choice-button:hover,
+.button:hover {
+  transform: none;
+  box-shadow: none;
+}
+.modal::backdrop {
+  backdrop-filter: none;
+}
+.footer {
+  padding-top: 16px;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.footer small {
+  font-size: 10px;
+  line-height: 1.5;
+}
+@media (max-width: 767px) {
+  .nav-item::after {
+    font-size: 10px !important;
+  }
+  .horizontal-stat label {
+    font-size: 10px;
+  }
 }

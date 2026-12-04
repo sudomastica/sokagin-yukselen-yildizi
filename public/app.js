@@ -1069,7 +1069,7 @@ function freshState() {
     storyEvent: null, storyHistory: [],
     storyTraits: { archetype: "wonderkid", weakFoot: 0, refereeRespect: 0, divingSkill: 0, tacticalFit: 0, coachTactic: "Dengeli", setPieceSkill: 0, freeKickStyle: "", facilityLevel: 1, leadership: 0, contractAwareness: 0, injuryConfidence: 0, injuryRisk: false, nutrition: 0, financialLiteracy: 0, friendBond: 60, retirementPlan: "", nationalChoice: "", bootSponsor: "", starterStatus: "Normal", foreignStatus: "Yerli statüsü", shirtNumber: 0, styleFollowing: 0, ownGoalRecovery: 0, communityTies: 0, coldReadiness: 0, returnToRoots: false, potential: 84, potentialCap: 84, potentialRange: "84–90", archetypeMilestones: [], gameVision: 0, composure: 0, passIQ: 0, setPieceIQ: 0, workloadLimit: 100 },
     careerRetired: false, careerArchived: false, retirementRole: null, retirementReview: null, coachCareer: null,
-    seasonHistory: []
+    seasonHistory: [], seasonObjectives: [], seasonObjectivesSeason: 0
   };
 }
 let state = freshState();
@@ -1078,6 +1078,7 @@ let shopFilter = "all";
 let shopTierFilter = "all";
 let shopSearch = "";
 let shopVisibleCount = 48;
+let shopSearchTimer = null;
 let activeSlot = 0;
 let saveSlotsWarning = "";
 let corruptSaveRaw = null;
@@ -1247,7 +1248,7 @@ function restoreState(parsed) {
     ...defaults, ...parsed, start: archetype, stats: { ...defaults.stats, ...parsed.stats },
     seasonStats: parsed.seasonStats && typeof parsed.seasonStats === "object"
       ? { ...defaults.seasonStats, ...parsed.seasonStats }
-      : { matches: parsed.matches || 0, goals: parsed.goals || 0, assists: parsed.assists || 0, ratingTotal: parsed.ratingTotal || 0 },
+      : { ...defaults.seasonStats },
     equipped: { ...defaults.equipped, ...(parsed.equipped || {}) },
     appearance: { ...defaults.appearance, ...(parsed.appearance || {}) },
     leagueCountry: CLUB_LEAGUE_DATA[parsed.leagueCountry] ? parsed.leagueCountry :
@@ -1869,6 +1870,81 @@ function setupLeague(clubName, kind, division = "U19") {
   state.fixtures.push(...secondHalf);
   state.rival = chooseRival(clubName, teams);
   state.leagueOffset = Math.max(0, state.week - 1);
+  ensureSeasonObjectives();
+}
+function createSeasonObjectives() {
+  const rounds = totalLeagueRounds();
+  return [
+    { id: "appearances", title: "Düzenli forma giy", target: Math.max(8, Math.ceil(rounds * 0.65)), reward: 1500, progress: 0, status: "active" },
+    { id: "average-rating", title: "Sezon ortalamanı yükselt", target: 6.8, reward: 2000, progress: 0, status: "active" },
+    { id: "top-five", title: "Takımını ilk beşe taşı", target: 5, reward: 3000, progress: 0, status: "active" }
+  ];
+}
+function ensureSeasonObjectives() {
+  if (!state.player) return [];
+  if (!Array.isArray(state.seasonObjectives) || state.seasonObjectivesSeason !== state.season) {
+    state.seasonObjectives = createSeasonObjectives();
+    state.seasonObjectivesSeason = state.season;
+  }
+  return state.seasonObjectives;
+}
+function evaluateSeasonObjectives(rank = 0, finalize = false) {
+  const objectives = ensureSeasonObjectives();
+  const season = state.seasonStats || { matches: 0, ratingTotal: 0 };
+  const average = season.matches ? season.ratingTotal / season.matches : 0;
+  const appearances = Number(season.matches) || 0;
+  const currentRank = rank || state.standings.findIndex(team => team.name === currentClub()) + 1;
+  const newlyCompleted = [];
+  objectives.forEach(objective => {
+    if (objective.status !== "active") return;
+    if (objective.id === "appearances") objective.progress = Math.min(appearances, objective.target);
+    if (objective.id === "average-rating") objective.progress = Math.min(average, objective.target);
+    if (objective.id === "top-five") objective.progress = currentRank > 0 && currentRank <= objective.target ? 1 : 0;
+    const achieved = objective.id === "appearances" ? appearances >= objective.target
+      : objective.id === "average-rating" ? finalize && appearances > 0 && average >= objective.target
+      : finalize && currentRank > 0 && currentRank <= objective.target;
+    if (!achieved && finalize) {
+      objective.status = "missed";
+      return;
+    }
+    if (!achieved) return;
+    objective.status = "complete";
+    objective.completedSeason = state.season;
+    state.money += objective.reward;
+    state.stats.fame = clamp(state.stats.fame + 1);
+    state.stats.morale = clamp(state.stats.morale + 2);
+    newlyCompleted.push(objective);
+    addNews("Sezon hedefi tamamlandı", `${objective.title} hedefini gerçekleştirdin ve ${moneyText(objective.reward)} kazandın.`, "Kariyer Başarısı", `season-goal-${state.season}-${objective.id}`);
+  });
+  return newlyCompleted;
+}
+function renderSeasonObjectives() {
+  const objectives = ensureSeasonObjectives();
+  if (!objectives.length) return "";
+  const season = state.seasonStats || { matches: 0, goals: 0, assists: 0, ratingTotal: 0 };
+  const appearances = Number(season.matches) || 0;
+  const average = appearances ? season.ratingTotal / appearances : 0;
+  const rank = state.standings.findIndex(team => team.name === currentClub()) + 1;
+  const hasLeagueResults = state.standings.some(team => team.played > 0);
+  objectives.forEach(objective => {
+    if (objective.status !== "active") return;
+    if (objective.id === "appearances") objective.progress = Math.min(appearances, objective.target);
+    if (objective.id === "average-rating") objective.progress = Math.min(average, objective.target);
+    if (objective.id === "top-five") objective.progress = hasLeagueResults && rank > 0 && rank <= objective.target ? 1 : 0;
+  });
+  const rows = objectives.map(objective => {
+    const status = objective.status === "complete" ? "TAMAMLANDI" : objective.status === "missed" ? "TAMAMLANMADI" : "DEVAM EDİYOR";
+    const progress = objective.id === "average-rating"
+      ? `${state.seasonStats.matches ? (state.seasonStats.ratingTotal / state.seasonStats.matches).toFixed(1) : "—"} / ${objective.target.toFixed(1)}`
+      : objective.id === "top-five"
+        ? !hasLeagueResults ? "Sezon sonunda değerlendirilecek" : objective.progress ? "İlk 5 içindesin" : "İlk 5 için mücadele"
+        : `${Math.floor(objective.progress)} / ${objective.target}`;
+    const percent = objective.id === "top-five"
+      ? (objective.progress ? 100 : 0)
+      : Math.min(100, Math.round((Number(objective.progress) / objective.target) * 100));
+    return `<article class="season-objective ${objective.status}"><div class="season-objective-heading"><strong>${escapeHtml(objective.title)}</strong><span>${status}</span></div><div class="season-objective-progress"><span>${progress}</span><span>Ödül ${moneyText(objective.reward)}</span></div><div class="stat-track"><i style="width:${percent}%"></i></div></article>`;
+  }).join("");
+  return `<div class="panel season-objectives"><div class="panel-heading"><h2>Sezon hedefleri</h2><span>${state.season}. SEZON</span></div><div class="season-objective-list">${rows}</div><p class="subtle">Hedef ödülleri kariyer bakiyene eklenir; sıralama hedefi sezon sonunda hesaplanır.</p></div>`;
 }
 const CLUB_RIVALRIES = [
   ["Galatasaray", "Fenerbahçe"], ["Galatasaray", "Beşiktaş"], ["Fenerbahçe", "Beşiktaş"],
@@ -2311,6 +2387,7 @@ function renderDashboard() {
     <div class="hero"><div class="hero-content"><div class="eyebrow">${escapeHtml(currentLeague())} · ${calendarLabel()}</div><h1>Her yıldızın bir <span>başlangıcı</span> var.</h1>${debut}
       <div class="hero-bottom"><button class="button button-primary" data-page="week">Haftanı planla <span>→</span></button><span class="hero-team">${escapeHtml(state.player.name)} · <strong>${escapeHtml(state.position)}</strong> · ${state.player.age} yaş · ${escapeHtml(state.neighborhood || state.city)}</span></div></div></div>
     ${renderCareerPath()}
+    ${renderSeasonObjectives()}
     ${renderOriginPanel()}
     ${renderStoryProfile()}
     ${renderCareerEvents()}
@@ -2351,7 +2428,7 @@ function renderLeague() {
   const offer = state.transferOffer ? `<div class="panel scout-offer"><div><div class="eyebrow">SCOUT TEKLİFİ · ${escapeHtml(teamLabel(state.transferOffer.club))}</div><h2>${escapeHtml(teamLabel(state.transferOffer.team))} kadrosuna davet</h2><p class="subtle">${escapeHtml(state.transferOffer.note.replace(state.transferOffer.club, teamLabel(state.transferOffer.club)))}</p></div><div class="action-row"><button class="button button-primary" data-transfer="accept">Teklifi kabul et</button><button class="button button-secondary" data-transfer="decline">Şimdilik reddet</button></div></div>` : `<div class="panel scout-panel"><div class="panel-heading"><h2>Avrupa scout ağı</h2><span>${state.professionalAcademy || state.pro ? "AKTİF TAKİP" : "KİLİTLİ"}</span></div><p class="subtle">${state.professionalAcademy || state.pro ? `Şöhret ${Math.round(state.stats.fame)} · Ortalama reyting ${state.matches ? (state.ratingTotal / state.matches).toFixed(1) : "—"}. 19 yaşından itibaren yüksek form ve görünürlük Avrupa kulüplerinin dikkatini çeker.` : "Elit U19 veya profesyonel A takım seviyesine ulaştığında Avrupa scoutları takip etmeye başlar."}</p></div>`;
   const careerManagement = renderCareerManagement();
   const seasonSummary = state.seasonHistory && state.seasonHistory[0]
-    ? `<div class="panel season-result-panel"><div class="panel-heading"><h2>Sezon sonu sonucu</h2><span>${state.seasonHistory[0].season}. SEZON</span></div><p class="subtle">${escapeHtml(teamLabel(currentClub()))} <strong>${state.seasonHistory[0].rank ? `${state.seasonHistory[0].rank}. sırada tamamladı` : "lig sonucunu tamamladı"}</strong> · ${escapeHtml(state.seasonHistory[0].leagueResult || "Lig tamamlandı")}${state.seasonHistory[0].champion ? " · ŞAMPİYON" : ""}</p></div>`
+    ? `<div class="panel season-result-panel"><div class="panel-heading"><h2>Sezon sonu sonucu</h2><span>${state.seasonHistory[0].season}. SEZON</span></div><p class="subtle">${escapeHtml(teamLabel(currentClub()))} <strong>${state.seasonHistory[0].rank ? `${state.seasonHistory[0].rank}. sırada tamamladı` : "lig sonucunu tamamladı"}</strong> · ${escapeHtml(state.seasonHistory[0].leagueResult || "Lig tamamlandı")}${state.seasonHistory[0].champion ? " · ŞAMPİYON" : ""}${Number.isFinite(state.seasonHistory[0].objectivesCompleted) ? ` · ${state.seasonHistory[0].objectivesCompleted}/3 sezon hedefi tamamlandı` : ""}</p></div>`
     : "";
   const coachMessage = state.coachTrust >= 80
     ? "Antrenman disiplinin ve maç formun çok iyi. Teknik direktörün seni kadroda istikrarlı tutuyor."
@@ -2363,6 +2440,7 @@ function renderLeague() {
     ${renderCareerPath()}
     ${renderOriginPanel()}
     ${seasonSummary}
+    ${renderSeasonObjectives()}
     ${["regional", "u19", "international"].includes(state.careerStage) || state.firstTeam ? `<div class="panel trust-panel"><div class="panel-heading"><h2>Hoca güveni</h2><strong>${Math.round(state.coachTrust)}%</strong></div><div class="stat-track"><i style="width:${state.coachTrust}%"></i></div><p class="subtle">${state.firstTeam ? `A takımda ${squadRoleLabel()} statüsündesin. %75 güven ilk 11 eşiği.` : "Üst düzey performans ve disiplin, sonraki basamağın anahtarı."}</p></div>` : ""}
     ${careerManagement}
     <div class="two-column league-layout"><div class="panel table-panel"><div class="panel-heading"><h2>${escapeHtml(currentLeague())} · Puan durumu</h2><span>${state.season}. SEZON</span></div><div class="table-scroll"><table class="standings-table"><thead><tr><th>#</th><th>Takım</th><th>Ülke / il / ilçe</th><th>O</th><th>G</th><th>B</th><th>M</th><th>AV</th><th>P</th></tr></thead><tbody>${table}</tbody></table></div></div>
@@ -2454,9 +2532,6 @@ function renderMatch() {
 function productTierName(tier) { return ["Başlangıç", "Amatör", "Kaliteli", "Pro", "Elit"][tier] || "Elit"; }
 function productKindLabel(kind) {
   return { boot: "Krampon", accessory: "Aksesuar", outfit: "Sokak stili", grooming: "Bakım", consumable: "Beslenme" }[kind] || "Ürün";
-}
-function productKindIcon(kind) {
-  return { boot: "👟", accessory: "✦", outfit: "🧥", grooming: "✂", consumable: "🥗" }[kind] || "✦";
 }
 const FEATURED_BOOT_COLORWAYS = {
   "boot-canvas": { upper: "#d8c5a1", panel: "#9e9277", accent: "#34516e", sole: "#786e60" },
@@ -2846,6 +2921,21 @@ function initStartDialog() {
   const clubGroup = document.getElementById("club-group-select");
   const club = document.getElementById("club-select");
   const preview = document.getElementById("wonderkid-preview");
+  const storyDetail = document.getElementById("start-story-detail");
+  const startStoryDetails = {
+    wonderkid: {
+      description: "Akademi çıkışlı genç yıldız olarak üst ligde başlarsın. İlk 11 şansı ve hızlı teknik gelişim avantajın; yüksek beklenti ve medya baskısı ise riskin.",
+      facts: ["OVR 63–69", "Potansiyel 84–90", "İlk 11 başlangıcı"]
+    },
+    "lower-league-warrior": {
+      description: "Beyaz veya Kırmızı Grup'ta TFF 2. Lig mücadelesiyle başlarsın. Fiziksel direncin ve maç yorgunluğuna dayanıklılığın daha yüksek; üç güçlü maç potansiyel tavanını yükseltebilir.",
+      facts: ["OVR 61–65", "Yüksek fiziksel direnç", "TFF 2. Lig"]
+    },
+    "broken-captain": {
+      description: "Ciddi sakatlıktan dönen eski kaptansın. Yüklenme sınırın düşük; 90 dakikayı tamamlama, gol/asist ve yüksek reyting potansiyel kilidini adım adım açar.",
+      facts: ["OVR 64 · başlangıç tavanı 76", "Gizli potansiyel 88–92", "Kontrollü dönüş"]
+    }
+  };
   let previousWonderkidCountry = clubCountry.value;
   let previousWonderkidTier = leagueLevel.value;
   let wasLowerLeagueWarrior = false;
@@ -2855,6 +2945,10 @@ function initStartDialog() {
     const start = document.querySelector('#start-form [name="start"]:checked').value;
     const isLowerLeagueWarrior = start === "lower-league-warrior";
     const archetype = CAREER_ARCHETYPES[start] || CAREER_ARCHETYPES.wonderkid;
+    const storyDetails = startStoryDetails[start];
+    if (storyDetail && storyDetails) {
+      storyDetail.innerHTML = `<strong>${escapeHtml(archetype.name)}</strong><p>${escapeHtml(storyDetails.description)}</p><div>${storyDetails.facts.map(fact => `<span>${escapeHtml(fact)}</span>`).join("")}</div>`;
+    }
     const previousClub = club.value;
     if (isLowerLeagueWarrior) {
       if (!wasLowerLeagueWarrior) {
@@ -2924,15 +3018,9 @@ function initStartDialog() {
     else if (!isLowerLeagueWarrior && country === "Türkiye" && tier === 4 &&
       teams.some(team => team.name === "Galatasaray")) club.value = "Galatasaray";
     const selected = club.value ? CLUB_DETAILS_BY_NAME[club.value] : null;
-    const previewDetails = start === "broken-captain"
-      ? "64 OVR · sakatlık öncesi 76 · kilitli potansiyel 88–92 · kontrollü dönüş"
-      : start === "lower-league-warrior"
-        ? "OVR: 61–65 · gizli potansiyel · yüksek hırs ve fiziksel direnç"
-        : "OVR: 63–69 · potansiyel: 84–90 · hızlı teknik gelişim";
-    const startingRole = start === "wonderkid" ? "İlk 11 başlangıcı" : "Yedek / rotasyon başlangıcı";
     if (preview) preview.innerHTML = selected
-      ? `<strong>${escapeHtml(teamLabel(selected.name))} · ${escapeHtml(division.name)}${selected.group ? ` · ${escapeHtml(selected.group)}` : ""}</strong><span>${escapeHtml(selected.country)} · 17 yaş · ${escapeHtml(archetype.name)}</span><small>${escapeHtml(previewDetails)} · ${escapeHtml(startingRole)}</small>`
-      : `<strong>${escapeHtml(archetype.name)}</strong><span>Ülke ve lig seviyesine göre kulüp seçilir.</span><small>${escapeHtml(archetype.traits)}</small>`;
+      ? `<strong>${escapeHtml(teamLabel(selected.name))} · ${escapeHtml(division.name)}${selected.group ? ` · ${escapeHtml(selected.group)}` : ""}</strong>`
+      : `<strong>Başlangıç takımını seç</strong>`;
   };
   document.querySelectorAll('#start-form [name="start"]').forEach(input =>
     input.addEventListener("change", updateWonderkidStart)
@@ -3093,7 +3181,7 @@ function initStartDialog() {
   document.getElementById("start-form").addEventListener("submit", event => {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
-    const name = String(form.get("name") || "").trim();
+    const name = String(form.get("name") || "").trim() || "Deneme";
     const start = String(form.get("start") || "");
     const selectedClub = String(form.get("club") || "");
     const selectedClubCountry = start === "lower-league-warrior"
@@ -3103,7 +3191,6 @@ function initStartDialog() {
     const tier = start === "lower-league-warrior" ? 2 : Number(form.get("leagueLevel"));
     const shirtNumber = Number(form.get("shirtNumber"));
     const details = CLUB_DETAILS_BY_NAME[selectedClub];
-    if (!name) { toast("Oyuncu adını gir."); return; }
     const validStart = Object.prototype.hasOwnProperty.call(CAREER_ARCHETYPES, start);
     const isTffGroup = tier === 2 && selectedClubCountry === "Türkiye";
     const validTier = start === "lower-league-warrior"
@@ -3789,13 +3876,26 @@ function expectedCriticalMomentCount(mentality) {
 function criticalScoringChance(effect) {
   const isAssist = effect === "pass";
   const isDirectGoal = ["finish", "power", "panenka", "dribble"].includes(effect);
-  const isDefensive = ["defend", "block", "tackle", "save", "sweep"].includes(effect);
-  if (!isAssist && !isDirectGoal && !isDefensive) return 0;
-  const baseRate = isAssist ? 0.1 : 0.05;
-  const relevantRating = isAssist ? state.stats.mental : isDefensive ? state.stats.resilience : state.stats.speed;
-  const quality = clamp((state.stats.skill * 0.65 + relevantRating * 0.2 + state.stats.form * 0.15) / 1000, 0, 0.1);
-  const readiness = clamp(0.9 + (state.stats.energy - state.stats.fatigue) / 1000, 0.75, 1.05);
-  return Math.min(0.01, baseRate * quality * readiness);
+  if (!isAssist && !isDirectGoal) return 0;
+  const relevantRating = isAssist ? state.stats.mental : state.stats.speed;
+  return LeagueSimulation.playerScoringChance({
+    skill: state.stats.skill,
+    relevantRating,
+    form: state.stats.form,
+    energy: state.stats.energy,
+    fatigue: state.stats.fatigue,
+    assist: isAssist
+  });
+}
+function criticalConcessionChance(effect) {
+  const relevantRating = effect === "pass" ? state.stats.mental : state.stats.resilience;
+  return LeagueSimulation.playerConcessionChance({
+    skill: state.stats.skill,
+    relevantRating,
+    form: state.stats.form,
+    energy: state.stats.energy,
+    fatigue: state.stats.fatigue
+  });
 }
 function criticalMinuteWeight(minute, startingEnergy, mentality) {
   let weight = minute <= 14 ? 0.38 :
@@ -3869,7 +3969,10 @@ function showNextMatchMoment() {
 function completeMatchTimeline() {
   const match = state.match;
   if (!match || match.phase !== "live") return;
-  const elapsedMinutes = Math.max(0, 90 - match.lastEventMinute);
+  const playedUntilMinute = match.sentOff && Number.isFinite(match.playerMinutes)
+    ? clamp((Number(match.entryMinute) || 1) + match.playerMinutes - 1, 1, 90)
+    : 90;
+  const elapsedMinutes = Math.max(0, playedUntilMinute - match.lastEventMinute);
   state.stats.energy = clamp(state.stats.energy - elapsedMinutes *
     (0.07 + state.stats.fatigue / 900 + (match.mentality === "attack" ? 0.035 : 0)));
   state.stats.fatigue = clamp(state.stats.fatigue +
@@ -4118,7 +4221,7 @@ function resolveHighlight(index) {
       match.log.unshift({ text: `${match.highlight.minute}′ ${missOutcomes[randomInt(0, missOutcomes.length - 1)]}`, value: "Bir sonraki pozisyon" });
     }
     else if (effect === "pass") {
-      if (gameRandom() < 0.18) {
+      if (gameRandom() < criticalConcessionChance(effect)) {
         match.scoreAgainst++;
         match.log.unshift({ text: `${match.highlight.minute}′ Araya giren pasla rakip kontra golü buldu`, value: "Savunma hatası" });
       } else {
@@ -4126,7 +4229,7 @@ function resolveHighlight(index) {
       }
     }
     else if (effect === "hold") match.log.unshift({ text: `${match.highlight.minute}′ Top kaybı`, value: "Rakip baskısı" });
-    else if (gameRandom() < criticalScoringChance(defensiveEffect)) {
+    else if (gameRandom() < criticalConcessionChance(defensiveEffect)) {
       match.scoreAgainst++;
       match.log.unshift({ text: `${match.highlight.minute}′ Rakip golü buldu`, value: "Savunma baskısı" });
     }     else if (effect === "dribble") match.log.unshift({ text: `${match.highlight.minute}′ Çalım denemen başarısız oldu; rakip topu kazandı`, value: "Rakip atağı önlendi" });
@@ -4316,8 +4419,6 @@ function finishMatch() {
   state.streetMatchRisk = false;
   state.storyTraits.injuryRisk = false;
   if (gameRandom() < injuryChance && !state.injury) applyInjury(true);
-  const cardChance = Math.max(0.003, (0.018 - state.storyTraits.refereeRespect * 0.002) * (match.derby ? 1.45 : 1) * (1 + Math.max(0, state.stats.stress - 70) / 400));
-  if (gameRandom() < cardChance) registerYellowCard(match, randomInt(match.entryMinute || 1, 90), "Disiplin uyarısı");
   if (match.sentOff) {
     state.coachTrust = clamp(state.coachTrust - 4);
     addNews("Disiplin cezası", `${state.player.name} bir sonraki maçta cezası nedeniyle forma giyemeyecek.`);
@@ -4337,6 +4438,7 @@ function finishMatch() {
   }
   state.pendingPressConference = state.pendingPressConference || createPostMatchPressConference(match);
   recordLeagueRound(match);
+  evaluateSeasonObjectives();
   updatePerkUnlocks();
   addNewsIfPromoted();
   if (state.professionalAcademy || state.pro) checkScoutOffer();
@@ -4649,6 +4751,7 @@ function advanceWeekCore() {
   if (seasonEnded) {
     calculateStandings();
     const ownRank = state.standings.findIndex(team => team.name === currentClub()) + 1;
+    evaluateSeasonObjectives(ownRank, true);
     const champion = state.standings[0]?.name === currentClub();
     const relegationZone = state.pro && state.proTier > 0 && state.standings.length >= 10 && ownRank > state.standings.length - 3;
     const promotionZone = state.pro && state.proTier < 4 && ownRank > 0 && ownRank <= 3;
@@ -4667,7 +4770,8 @@ function advanceWeekCore() {
       club: teamLabel(currentClub()),
       rank: ownRank,
       champion,
-      leagueResult
+      leagueResult,
+      objectivesCompleted: state.seasonObjectives.filter(objective => objective.status === "complete").length
     });
     state.seasonHistory = state.seasonHistory.slice(0, 40);
     state.seasonResult = { rank: ownRank, champion, promotionZone, relegationZone };
@@ -5226,14 +5330,8 @@ function bindEvents() {
     if (event.target.id === "shop-search") {
       shopSearch = event.target.value;
       shopVisibleCount = 48;
-      const start = event.target.selectionStart;
-      const end = event.target.selectionEnd;
-      render({ saveState: false });
-      const next = document.getElementById("shop-search");
-      if (next && typeof start === "number" && typeof end === "number") {
-        next.focus();
-        next.setSelectionRange(start, end);
-      }
+      clearTimeout(shopSearchTimer);
+      shopSearchTimer = setTimeout(() => render({ saveState: false }), 140);
     }
   });
 }
